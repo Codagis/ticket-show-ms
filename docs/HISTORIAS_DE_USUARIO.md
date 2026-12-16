@@ -232,6 +232,13 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   cada módulo dono das suas tabelas (prefixo ou schema); teste `ApplicationModules.verify()` no build.
 - **Critérios:** o build falha se um módulo usa classe interna de outro; cada módulo tem testes próprios.
 - **Depende de:** —.
+- **Estado do back-end:** ✅ 16/12/2026. Pacote base `br.com.ticketshow`, 17 módulos em inglês (os do card mais
+  `storage`, `audit`, `security`; `compartilhado` = `commons`), cada um com `package-info.java` (responsabilidade e
+  tabelas). Estrutura interna e regras pelas NORMAS §2 (não `api/dominio/aplicacao/infra/web`). Verificação com
+  **ArchUnit** em vez de Spring Modulith (P2 respondida assim): `ModularArchitectureTest` falha o build se um módulo
+  usar `repository`/`controller`/`config`/`job` de outro, se o `commons` depender de um módulo ou se surgir pacote
+  fora dos módulos declarados. Ciclos entre módulos e eventos de domínio ficam para quando houver código que os use.
+  «Cada módulo tem testes próprios» passa a valer a cada card que criar código no módulo.
 
 ### RNF-02 · Padrões de código e revisão
 

@@ -1,6 +1,6 @@
-package api;
+package br.com.ticketshow;
 
-import api.support.PostgresTestSupport;
+import br.com.ticketshow.support.PostgresTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 

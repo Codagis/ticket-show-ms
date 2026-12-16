@@ -1,6 +1,6 @@
-package api.migration;
+package br.com.ticketshow.migration;
 
-import api.support.PostgresTestSupport;
+import br.com.ticketshow.support.PostgresTestSupport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

@@ -1,4 +1,4 @@
-# Normas de Desenvolvimento — Via Media API
+# Normas de Desenvolvimento — Ticket Show API
 
 Este documento reúne as regras obrigatórias de código, arquitetura, banco de dados, segurança e fluxo de
 trabalho do projeto. Todo pull request é revisado contra estas normas. Em caso de dúvida, siga o padrão já
@@ -38,7 +38,7 @@ existente no código e, se ainda assim houver ambiguidade, pergunte antes de inv
 | Autenticação | Keycloak 26 (OIDC), API como resource server JWT |
 | JSON | Jackson 3 (`tools.jackson.*`; anotações continuam em `com.fasterxml.jackson.annotation`) |
 | Utilitários | Lombok |
-| Testes | JUnit 5, MockMvc, PostgreSQL embutido (zonky), Mockito |
+| Testes | JUnit 5, MockMvc, PostgreSQL embutido (zonky), Mockito, ArchUnit |
 
 Build e testes: `./mvnw test`. O código não pode ter erros de compilação nem testes quebrados.
 
@@ -46,11 +46,11 @@ Build e testes: `./mvnw test`. O código não pode ter erros de compilação nem
 
 ## 2. Estrutura de pacotes
 
-Monólito modular. Cada módulo fica direto em `com.br.backend.viamedia.<modulo>`, **sem** camada
+Monólito modular. Cada módulo fica direto em `br.com.ticketshow.<modulo>`, **sem** camada
 intermediária como `.domain`, `.core` ou `.app`. Todos os pacotes do módulo ficam dentro dele:
 
 ```
-com.br.backend.viamedia.<modulo>
+br.com.ticketshow.<modulo>
 ├── config        configurações e propriedades do módulo
 ├── controller    endpoints REST
 ├── dto           DTOs de consulta e records de request/response
@@ -68,6 +68,14 @@ Regras:
   `validation`, `web`).
 - Segurança fica no módulo `security`; auditoria no módulo `audit`.
 - Um módulo não acessa o `repository` de outro módulo para escrever: use o `service` dele.
+- Módulos (nomes em inglês, como as tabelas): `identity`, `organizer`, `venue`, `event`, `coupon`, `order`,
+  `ticket`, `payment`, `checkin`, `finance`, `admin`, `notification`, `lead`, `storage`, `audit`, `security` e
+  `commons`. Cada um tem um `package-info.java` com a responsabilidade e as tabelas de que é dono.
+- Pacotes públicos de um módulo: `service`, `dto`, `enums`, `vo` (e `entity` para relacionamentos JPA).
+  Internos: `repository`, `controller`, `config`, `job`, usados só pelo próprio módulo.
+- O `commons` não depende de nenhum módulo.
+- Módulo novo: criar o pacote com `package-info.java` e incluí-lo em `MODULES` no `ModularArchitectureTest`.
+- Essas regras são verificadas pelo `ModularArchitectureTest` (ArchUnit): quebrar uma delas falha o build.
 
 ---
 

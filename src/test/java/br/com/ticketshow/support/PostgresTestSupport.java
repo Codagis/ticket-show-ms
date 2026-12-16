@@ -1,4 +1,4 @@
-package api.support;
+package br.com.ticketshow.support;
 
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.springframework.test.context.ActiveProfiles;
