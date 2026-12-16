@@ -252,6 +252,13 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   permitido; ADRs em `docs/adr`.
 - **Critérios:** CI bloqueia merge com lint ou teste falhando.
 - **Depende de:** RNF-31.
+- **Estado do back-end:** 🟡 16/12/2026. `./mvnw verify` barra: Checkstyle com as regras das NORMAS (no lugar de
+  Spotless/Google Java Format, que usa 2 espaços), ErrorProne, ArchUnit (`@Autowired` em campo, setter em entidade,
+  módulos) e JaCoCo ≥ 70% em `entity`/`vo`/`service`. CI mínimo em `.github/workflows/ci.yml`, modelo de PR em
+  `.github/pull_request_template.md`, ADRs 0001–0005 em `docs/adr`. P1 respondida: as NORMAS são o padrão.
+  Fora, de propósito: Testcontainers (as NORMAS usam PostgreSQL embutido), nomes em português (ADR-0005), lint de
+  TypeScript (o front ainda não existe). **Falta** para o critério: o repositório ir para o GitHub e o job
+  `verify` virar obrigatório na proteção da branch (o pipeline completo é o RNF-31).
 
 ### RNF-03 · Migrations com Flyway
 

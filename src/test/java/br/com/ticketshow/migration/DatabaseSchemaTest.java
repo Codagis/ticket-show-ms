@@ -160,7 +160,7 @@ class DatabaseSchemaTest extends PostgresTestSupport {
 		jdbc.update("""
 				insert into event_showcase (event_id, title, slug, starts_at, online, city, organizer_name, visible_until)
 				values (?, 'Festival de Jazz ao Ar Livre', 'festival-de-jazz', now() + interval '10 days', false, 'São Paulo',
-				        'Produtora Exemplo', now() + interval '11 days')
+					'Produtora Exemplo', now() + interval '11 days')
 				""", purchase.eventId());
 
 		Integer found = jdbc.queryForObject("""
@@ -196,10 +196,10 @@ class DatabaseSchemaTest extends PostgresTestSupport {
 		UUID orderId = UUID.randomUUID();
 		jdbc.update("""
 				insert into customer_order (id, code, access_key_hash, event_id, organizer_id, buyer_name, buyer_email, buyer_cpf,
-				                            status, payment_method, installments, subtotal_cents, discount_cents, service_fee_cents,
-				                            total_cents, service_fee_rate, service_fee_payer, refund_policy, refund_days, refund_policy_text, paid_at)
+					status, payment_method, installments, subtotal_cents, discount_cents, service_fee_cents,
+					total_cents, service_fee_rate, service_fee_payer, refund_policy, refund_days, refund_policy_text, paid_at)
 				values (?, ?, ?, ?, ?, 'Ana Souza', 'ana@demo.com', '52998224725', 'PAID', 'CREDIT_CARD', 3, ?, ?, ?, ?,
-				        10.00, 'BUYER', 'DAYS', 7, 'Reembolso até 7 dias após a compra.', now())
+					10.00, 'BUYER', 'DAYS', 7, 'Reembolso até 7 dias após a compra.', now())
 				""", orderId, randomOrderCode(), "a".repeat(64), eventId, organizerId, subtotal, discount, fee, total);
 		return orderId;
 	}
@@ -234,6 +234,13 @@ class DatabaseSchemaTest extends PostgresTestSupport {
 		return digits.toString();
 	}
 
+	/**
+	 * Identificadores de uma compra de exemplo montada para os testes do esquema.
+	 *
+	 * @author kauaferr0412
+	 * @version 1.0.0
+	 * @since 16/12/2026
+	 */
 	private record Purchase(UUID organizerId, UUID eventId, UUID ticketTypeId, UUID orderId) {
 	}
 

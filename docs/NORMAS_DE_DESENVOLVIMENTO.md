@@ -40,7 +40,20 @@ existente no código e, se ainda assim houver ambiguidade, pergunte antes de inv
 | Utilitários | Lombok |
 | Testes | JUnit 5, MockMvc, PostgreSQL embutido (zonky), Mockito, ArchUnit |
 
-Build e testes: `./mvnw test`. O código não pode ter erros de compilação nem testes quebrados.
+Build e testes: `./mvnw verify`. O código não pode ter erros de compilação, violações de estilo nem testes
+quebrados.
+
+### Ferramentas de qualidade (rodam no build e no CI)
+
+| Ferramenta | O que barra | Onde |
+|---|---|---|
+| Checkstyle | Indentação com espaços, `else`, ternário, comentários fora do Javadoc do tipo, tipo sem Javadoc ou com `@author`/`@version`/`@since` fora do formato, imports com `*` ou não usados, `if` sem chaves | `config/checkstyle/checkstyle.xml`, fase `validate` (código e testes) |
+| ErrorProne | Bugs comuns detectados pelo compilador (exceção criada e não lançada, comparação errada…) | `maven-compiler-plugin`, flags em `.mvn/jvm.config` |
+| ArchUnit | Uso do interno de outro módulo, `commons` dependente de módulo, pacote fora dos módulos, `@Autowired` em campo, setter em entidade | `ModularArchitectureTest`, `CodingRulesTest` |
+| JaCoCo | Menos de 70% de linhas cobertas nas classes de `entity`, `vo` e `service` | `./mvnw verify`; relatório em `target/site/jacoco/index.html` |
+| GitHub Actions | PR com qualquer um dos itens acima falhando | `.github/workflows/ci.yml` |
+
+Decisões e alternativas descartadas: `docs/adr` (ADR-0004).
 
 ---
 
@@ -119,7 +132,7 @@ Outras regras:
 - Injeção de dependência **só por construtor** com `@RequiredArgsConstructor` e campos `private final`.
   Proibido `@Autowired` em campo no código principal.
 - **Idioma:** código (classes, métodos, variáveis, tabelas, colunas) em inglês. Mensagens de domínio e de
-  erro exibidas ao usuário em **português europeu** (ex.: "Não pode alterar o estado da sua própria conta.").
+  erro exibidas ao usuário em **português do Brasil** (ex.: "Você não pode alterar o status da sua própria conta.").
 - Erros de regra de negócio lançam `DomainRuleViolationException` (via `DomainGuard`); recurso inexistente
   lança `ResourceNotFoundException`; conflito de estado lança `ResourceConflictException`.
 - Tabulação para indentação (padrão do projeto).
@@ -160,8 +173,9 @@ private void changeStatus(UserStatus target, String reason) {
 
 - São `record` (`@Embeddable` quando persistidos) e **validam-se no construtor compacto** com `DomainGuard`.
 - Expõem um método de fábrica `of(...)`.
-- Exemplos existentes: `EmailAddress`, `TaxNumber` (NIF com dígito de controle), `Iban`, `Money`,
-  `LicensePlate`, `PhoneNumber`, `DateRange`, `GeoCoordinate`, `FileReference`.
+- Exemplos previstos (criados pelo primeiro card que precisar): `EmailAddress`, `Cpf` e `Cnpj` (com dígitos
+  verificadores), `PhoneNumber`, `CheckinCode`, `DateRange`, `FileReference`. Dinheiro não tem VO: é `long` em
+  centavos (ADR-0003).
 - Antes de criar um VO novo, verifique se já existe um em `commons/vo`.
 
 ---
@@ -402,7 +416,7 @@ public class OrganizationRepositoryImpl implements OrganizationCustomRepository 
 
 ## 16. Testes
 
-- `./mvnw test` precisa passar antes de abrir o PR.
+- `./mvnw verify` precisa passar antes de abrir o PR (testes, estilo e cobertura).
 - Testes de integração estendem `PostgresTestSupport` (PostgreSQL 17 embutido, migrations reais).
 - Testes de segurança estendem `SecurityTestSupport` (tokens assinados de verdade, mesmo decodificador de
   produção); integrações externas (Keycloak) são simuladas com `@MockitoBean`.
@@ -454,7 +468,7 @@ Inválidos: `feat/login`, `FEAT_LOGIN`, `FEAT-CRIANDO-TELA-LOGIN`, `FEAT_CRIANDO
 ```
 
 - `tipo` em minúsculas, mesmos tipos da tabela acima (`feat`, `fix`, `refactor`...).
-- `escopo` é o módulo afetado (`identity`, `security`, `organization`, `fleet`, `campaign`...).
+- `escopo` é o módulo afetado (`identity`, `organizer`, `event`, `order`, `payment`...).
 - Descrição curta (até ~72 caracteres), no imperativo: "adiciona", "corrige", "remove".
 - Mudança incompatível: `!` depois do tipo/escopo e rodapé `BREAKING CHANGE:`.
 - Um commit = uma mudança coerente. Não misture refatoração com funcionalidade.
@@ -471,7 +485,8 @@ BREAKING CHANGE: OrganizationSummaryDto deixa de ser record
 
 ### 17.3 Pull requests
 
-- Abra o PR preenchendo o modelo em [`Docs/MODELO_PULL_REQUEST.md`](MODELO_PULL_REQUEST.md).
+- Abra o PR preenchendo o modelo `.github/pull_request_template.md` (o GitHub já o carrega no PR).
+- Decisão de arquitetura nova ou que contraria um card: registre um ADR em `docs/adr`.
 - Título do PR no formato de commit convencional: `feat(identity): adiciona ativacao opcional do segundo fator`.
 - PR pequeno e focado; um assunto por PR.
 - Não faça merge sem revisão aprovada e com testes passando.
@@ -491,5 +506,5 @@ BREAKING CHANGE: OrganizationSummaryDto deixa de ser record
 - [ ] Mudança de esquema por migration nova, com índices espelhados na entidade.
 - [ ] Endpoints novos protegidos e com testes de acesso negado.
 - [ ] Nenhum segredo, token ou dado pessoal no código, nos logs ou no PR.
-- [ ] `./mvnw test` passando.
+- [ ] `./mvnw verify` passando (Checkstyle, ErrorProne, testes, ArchUnit e cobertura).
 - [ ] README/documentação atualizados quando o comportamento mudou.

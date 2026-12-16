@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+	Regras das NORMAS_DE_DESENVOLVIMENTO.md verificadas no build (RNF-02). Roda na fase validate, no código
+	principal e nos testes; qualquer violação falha o build. Mensagens apontam a seção das normas.
+-->
+<module name="Checker">
+	<property name="charset" value="UTF-8"/>
+	<property name="severity" value="error"/>
+	<property name="fileExtensions" value="java"/>
+
+	<module name="RegexpSingleline">
+		<property name="id" value="indentacaoComTabulacao"/>
+		<property name="format" value="^\t* +[^*\s]"/>
+		<property name="message" value="Indente com tabulação, não com espaços (NORMAS §4)."/>
+	</module>
+
+	<module name="RegexpSingleline">
+		<property name="id" value="semComentarioDeLinha"/>
+		<property name="format" value="(^\s*//)|([;{}()]\s*//)"/>
+		<property name="message" value="Comentário // não é permitido: só o Javadoc do tipo (NORMAS §3)."/>
+	</module>
+
+	<module name="RegexpSingleline">
+		<property name="id" value="semComentarioDeBloco"/>
+		<property name="format" value="(?&lt;![\w&quot;/*])/\*(?!\*)"/>
+		<property name="message" value="Comentário /* */ não é permitido: só o Javadoc do tipo (NORMAS §3)."/>
+	</module>
+
+	<module name="RegexpMultiline">
+		<property name="id" value="javadocSoNoTipo"/>
+		<property name="format" value="/\*\*(?:(?!\*/)[\s\S])*\*/\s*+(?!(?:@[\w.]+(?:\((?:[^()]|\([^()]*\))*\))?\s*)*(?:(?:public|protected|private|static|final|abstract|sealed|non-sealed|strictfp)\s+)*(?:class|interface|enum|record|@interface|package)\b)"/>
+		<property name="message" value="Javadoc só no topo do tipo, nunca em métodos ou campos (NORMAS §3)."/>
+	</module>
+
+	<module name="NewlineAtEndOfFile"/>
+
+	<module name="TreeWalker">
+		<module name="IllegalToken">
+			<property name="id" value="semElse"/>
+			<property name="tokens" value="LITERAL_ELSE"/>
+			<message key="illegal.token" value="else não é permitido: use guard clause, Optional ou polimorfismo (NORMAS §4)."/>
+		</module>
+
+		<module name="AvoidInlineConditionals">
+			<message key="inline.conditional.avoid" value="Operador ternário não é permitido (NORMAS §4)."/>
+		</module>
+
+		<module name="MissingJavadocType">
+			<property name="scope" value="private"/>
+			<property name="tokens" value="INTERFACE_DEF, CLASS_DEF, ENUM_DEF, ANNOTATION_DEF, RECORD_DEF"/>
+			<message key="missing.javadoc.type" value="Todo tipo tem um Javadoc com @author, @version e @since (NORMAS §3)."/>
+		</module>
+
+		<module name="JavadocType">
+			<property name="authorFormat" value="\S"/>
+			<property name="versionFormat" value="^\d+\.\d+\.\d+$"/>
+			<property name="allowMissingParamTags" value="true"/>
+			<property name="allowUnknownTags" value="false"/>
+			<message key="type.missingTag" value="O Javadoc do tipo precisa da tag {0} (NORMAS §3)."/>
+			<message key="type.tagFormat" value="A tag {0} do Javadoc está fora do formato {1} (NORMAS §3)."/>
+		</module>
+
+		<module name="WriteTag">
+			<property name="tag" value="@since"/>
+			<property name="tagFormat" value="^\d{2}/\d{2}/\d{4}$"/>
+			<message key="type.missingTag" value="O Javadoc do tipo precisa de @since no formato dd/MM/aaaa (NORMAS §3)."/>
+			<message key="type.tagFormat" value="@since fora do formato dd/MM/aaaa (NORMAS §3)."/>
+		</module>
+
+		<module name="AtclauseOrder">
+			<property name="tagOrder" value="@author, @version, @since"/>
+			<property name="target" value="CLASS_DEF, INTERFACE_DEF, ENUM_DEF, RECORD_DEF, ANNOTATION_DEF"/>
+		</module>
+
+		<module name="AvoidStarImport"/>
+		<module name="UnusedImports"/>
+		<module name="RedundantImport"/>
+		<module name="EmptyStatement"/>
+		<module name="EqualsHashCode"/>
+		<module name="NeedBraces"/>
+	</module>
+</module>

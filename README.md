@@ -60,3 +60,22 @@ cada regra apanha a violação.
 
 **Módulo novo:** crie `br.com.ticketshow.<modulo>/package-info.java` (responsabilidade e tabelas) e inclua o nome em
 `MODULES` no `ModularArchitectureTest`.
+
+## Padrões de código e revisão (RNF-02)
+
+Regras em `docs/NORMAS_DE_DESENVOLVIMENTO.md`; decisões em `docs/adr`. `./mvnw verify` roda tudo o que o CI roda:
+
+| Etapa | Falha quando |
+|---|---|
+| Checkstyle (`config/checkstyle/checkstyle.xml`) | indentação com espaços, `else`, ternário, comentário fora do Javadoc do tipo, tipo sem Javadoc `@author`/`@version`/`@since`, imports com `*` ou não usados |
+| ErrorProne (compilador) | bugs comuns, como exceção criada e não lançada |
+| Testes + ArchUnit | teste quebrado, uso do interno de outro módulo, `@Autowired` em campo, setter em entidade |
+| JaCoCo | menos de 70% de linhas cobertas em `entity`, `vo` e `service` (relatório em `target/site/jacoco/index.html`) |
+
+- **CI:** `.github/workflows/ci.yml` roda `./mvnw verify` em cada PR e em cada push na `master`/`main`. Para o
+  merge ficar bloqueado, marque o job `verify` como obrigatório em *Settings → Branches* no GitHub.
+- **PR:** o modelo `.github/pull_request_template.md` já traz o checklist das normas.
+- **Commits:** Conventional Commits (`feat(order): adiciona reserva de lugares`); branch `<TIPO>_<4_PALAVRAS>`.
+- **IntelliJ:** o ErrorProne precisa das flags de `.mvn/jvm.config` no build do Maven (já configuradas). Se o
+  IntelliJ compilar com o próprio javac, delegue o build ao Maven (*Settings → Build Tools → Maven → Runner →
+  Delegate IDE build/run actions to Maven*) ou ignore os avisos do ErrorProne no IDE.
