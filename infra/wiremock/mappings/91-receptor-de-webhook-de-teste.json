@@ -1,0 +1,9 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/simulador/webhook-recebido"
+  },
+  "response": {
+    "status": 200
+  }
+}

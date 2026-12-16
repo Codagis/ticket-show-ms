@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1/payments/1002"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "id": 1002,
+      "status": "rejected",
+      "status_detail": "cc_rejected_other_reason",
+      "currency_id": "BRL"
+    }
+  }
+}

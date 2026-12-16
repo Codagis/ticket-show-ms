@@ -1,8 +1,9 @@
-# Ambiente local do Ticket Show.
-#   Banco de dados (para rodar a API no IntelliJ):  docker compose up -d
-# Variáveis: .env (copie de .env.example). A senha do banco não tem valor padrão.
-# Porta 5433 só em 127.0.0.1 (não expõe o banco na rede e não colide com outros PostgreSQL na 5432).
-# O Flyway cria as tabelas quando a API sobe; os dados ficam no volume ticket-show-db-data.
+# Ambiente local do Ticket Show (RNF-05). Um comando sobe a infraestrutura:
+#   docker compose up -d                  banco, Keycloak, Mailpit, arquivos (S3) e simulador do PSP
+#   docker compose --profile app up -d    o mesmo + a API em contêiner (alternativa a rodar no IntelliJ)
+# Variáveis: .env (copie de .env.example). Senhas não têm valor padrão.
+# Portas só em 127.0.0.1 e desviadas das usadas pela Via Media (8080, 8180, 8025, 5432); todas mudam no .env.
+# O Flyway cria as tabelas quando a API sobe; os dados ficam nos volumes ticket-show-*.
 name: ticket-show
 
 services:
@@ -29,6 +30,101 @@ services:
       start_period: 10s
     stop_grace_period: 30s
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6
+    container_name: ticket-show-keycloak
+    restart: unless-stopped
+    # Modo de desenvolvimento (banco interno do Keycloak). Importa ao subir os realms de infra/keycloak/import:
+    # o realm do Ticket Show, com clientes, papéis e as contas de demonstração, chega com o RNF-16.
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8181}:8080"
+    volumes:
+      - ./infra/keycloak/import:/opt/keycloak/data/import:ro
+      - ticket-show-keycloak-data:/opt/keycloak/data
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: ticket-show-mailpit
+    restart: unless-stopped
+    # Caixa de e-mails de teste (substitui a página /emails do protótipo): a API envia por SMTP e a equipe lê na UI.
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1026}:1025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  storage:
+    image: chrislusf/seaweedfs:4.58
+    container_name: ticket-show-storage
+    restart: unless-stopped
+    # Armazenamento de arquivos com API S3 (no lugar do MinIO, que deixou de publicar imagens). Sem credenciais:
+    # só para uso local, preso a 127.0.0.1. Em produção, o mesmo código fala com R2/S3 por configuração (RNF-25).
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-ip.bind=0.0.0.0"]
+    ports:
+      - "127.0.0.1:${STORAGE_S3_PORT:-8333}:8333"
+    volumes:
+      - ticket-show-storage-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+
+  psp:
+    image: wiremock/wiremock:3.13.3-alpine
+    container_name: ticket-show-psp
+    restart: unless-stopped
+    # Simulador do gateway de pagamento no formato da API do Mercado Pago (P37): cartão aprovado/recusado, Pix pago
+    # e o webhook de volta para a notification_url do pagamento. Cenários em infra/wiremock (ver README).
+    command: ["--global-response-templating", "--disable-banner"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${PSP_PORT:-8089}:8080"
+    volumes:
+      - ./infra/wiremock:/home/wiremock:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/__admin/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: ["app"]
+    build: .
+    container_name: ticket-show-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ticket-show-db}
+      DB_USERNAME: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:${API_PORT:-8081}:8080"
+
 volumes:
   ticket-show-db-data:
     name: ticket-show-db-data
+  ticket-show-keycloak-data:
+    name: ticket-show-keycloak-data
+  ticket-show-storage-data:
+    name: ticket-show-storage-data

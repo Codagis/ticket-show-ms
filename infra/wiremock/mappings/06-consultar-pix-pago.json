@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1/payments/1003"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "id": 1003,
+      "status": "approved",
+      "status_detail": "accredited",
+      "payment_method_id": "pix",
+      "currency_id": "BRL"
+    }
+  }
+}

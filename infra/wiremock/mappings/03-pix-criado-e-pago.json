@@ -1,0 +1,36 @@
+{
+  "priority": 2,
+  "request": {
+    "method": "POST",
+    "urlPath": "/v1/payments",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$[?(@.payment_method_id == 'pix')]"
+      }
+    ]
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"id\": 1003, \"status\": \"pending\", \"status_detail\": \"pending_waiting_transfer\", \"payment_method_id\": \"pix\", \"transaction_amount\": {{jsonPath request.body '$.transaction_amount'}}, \"currency_id\": \"BRL\", \"external_reference\": \"{{jsonPath request.body '$.external_reference'}}\", \"date_created\": \"{{now}}\", \"date_of_expiration\": \"{{now offset='30 minutes'}}\", \"point_of_interaction\": {\"type\": \"PIX\", \"transaction_data\": {\"qr_code\": \"00020126580014br.gov.bcb.pix0136ticket-show-simulador-pix-1003520400005303986540510.005802BR5913TICKET SHOW6009SAO PAULO62070503***6304ABCD\", \"qr_code_base64\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\", \"ticket_url\": \"http://localhost:8089/simulador/pix/1003\"}}}"
+  },
+  "serveEventListeners": [
+    {
+      "name": "webhook",
+      "parameters": {
+        "method": "POST",
+        "url": "{{jsonPath originalRequest.body '$.notification_url'}}",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"action\": \"payment.updated\", \"api_version\": \"v1\", \"type\": \"payment\", \"live_mode\": false, \"data\": {\"id\": \"1003\"}}",
+        "delay": {
+          "type": "fixed",
+          "milliseconds": 5000
+        }
+      }
+    }
+  ]
+}

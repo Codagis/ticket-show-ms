@@ -12,7 +12,7 @@ cartão e boleto, check-in por QR e repasse aos organizadores.
 
 ```bash
 cp .env.example .env              # defina POSTGRES_PASSWORD
-docker compose up -d              # PostgreSQL 17 no contêiner ticket-show-db, porta 5433 (só 127.0.0.1)
+docker compose up -d              # banco, Keycloak, Mailpit, arquivos (S3) e simulador do PSP (ver RNF-05)
 cp src/main/resources/application-dev.yml.example src/main/resources/application-dev.yml   # mesma senha
 ```
 
@@ -116,3 +116,33 @@ Regras em `docs/NORMAS_DE_DESENVOLVIMENTO.md`; decisões em `docs/adr`. `./mvnw 
 - **CI:** o `./mvnw verify` grava `target/openapi.json`, publicado como artefato `openapi` em cada execução (base para
   o front comparar contratos com `openapi-diff`).
 - **Rotas:** prefixo `/v1`, como nos cards.
+
+## Ambiente local com Docker Compose (RNF-05)
+
+`docker compose up -d` sobe a infraestrutura; `docker compose --profile app up -d --build` sobe também a API em
+contêiner (alternativa a rodar no IntelliJ). Portas só em `127.0.0.1`, desviadas das da Via Media e configuráveis
+no `.env`:
+
+| Serviço | Contêiner | Endereço | Para quê |
+|---|---|---|---|
+| PostgreSQL 17 | `ticket-show-db` | `localhost:5433` | Banco da API (`ticket-show-db`) |
+| Keycloak 26.6 | `ticket-show-keycloak` | http://localhost:8181 | Login (console com `KEYCLOAK_ADMIN_*` do `.env`); realm do Ticket Show no RNF-16 |
+| Mailpit | `ticket-show-mailpit` | http://localhost:8026 (SMTP `localhost:1026`) | Caixa de e-mails de teste (a antiga página `/emails` do protótipo) |
+| SeaweedFS (S3) | `ticket-show-storage` | http://localhost:8333 | Arquivos (capas, plantas, documentos) com API S3, sem credenciais no local |
+| WireMock | `ticket-show-psp` | http://localhost:8089 | Simulador do gateway no formato do Mercado Pago |
+| API | `ticket-show-api` | http://localhost:8081 | Só com `--profile app`; no IntelliJ use `server.port: 8081` |
+
+### Simulador do PSP (`infra/wiremock/mappings`)
+
+| Cenário | Pedido | Resposta |
+|---|---|---|
+| Cartão aprovado | `POST /v1/payments` com `payer.first_name = "APRO"` | 201 `approved` (id 1001) + webhook |
+| Cartão recusado | `POST /v1/payments` com `payer.first_name = "OTHE"` | 201 `rejected` / `cc_rejected_other_reason` (id 1002) |
+| Pix | `POST /v1/payments` com `payment_method_id = "pix"` | 201 `pending` com QR e expiração em 30 min (id 1003); webhook de pago após 5 s |
+| Consulta | `GET /v1/payments/{1001,1002,1003}` | Estado final (o Pix 1003 aparece `approved`) |
+| Outro corpo | `POST /v1/payments` | 400 no formato de erro do Mercado Pago |
+
+O webhook (`{"action": "payment.updated", "type": "payment", "data": {"id": "..."}}`) vai para a
+`notification_url` do pagamento; para a API no computador, use `http://host.docker.internal:8081/...`. Para testar
+sem a API, `notification_url = http://localhost:8080/simulador/webhook-recebido` e confira em
+`GET http://localhost:8089/__admin/requests`. Se o gateway escolhido (P37) for o Asaas, trocam-se só os mapeamentos.

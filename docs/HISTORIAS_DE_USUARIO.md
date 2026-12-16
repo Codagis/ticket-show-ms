@@ -312,6 +312,13 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   3003 (checkin); `README` com contas de demonstração.
 - **Critérios:** `docker compose up` + `pnpm dev` deixam a compra completa funcionando em máquina nova em menos de 15 min.
 - **Depende de:** RNF-03, RNF-16.
+- **Estado do back-end:** 🟡 16/12/2026. `compose.yaml` (na raiz, não em `infra/`): PostgreSQL 17 (5433), Keycloak
+  26.6 com importação de realm ligada (8181), Mailpit (8026/1026), SeaweedFS com API S3 (8333; o MinIO deixou de
+  publicar imagens) e WireMock simulando o Mercado Pago (8089: cartão aprovado/recusado, Pix pago, webhook para a
+  `notification_url`); API em contêiner no perfil `app` (8081, `Dockerfile`). Portas desviadas da Via Media e
+  configuráveis no `.env`. Falta: o realm do Keycloak (RNF-16), a construção da imagem da API (não verificada:
+  precisa das imagens `eclipse-temurin:25`), os apps web (3000–3003, o front ainda não existe) e, por isso, o
+  critério da compra completa em máquina nova.
 
 ### RNF-06 · Monorepo do front
 
