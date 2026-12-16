@@ -35,6 +35,19 @@ spring:
     problemdetails:
       enabled: true
 
+# Contrato OpenAPI (RNF-04): desligado por padrão (produção); ligado só em dev e staging, mais abaixo.
+springdoc:
+  api-docs:
+    enabled: false
+    path: /v1/openapi.json
+  swagger-ui:
+    enabled: false
+    path: /v1/docs
+  paths-to-match: /v1/**
+  default-produces-media-type: application/json
+  # Mantém o schema de erro (ApiProblem) e o catálogo publicados mesmo antes de existir rota que os use.
+  remove-broken-reference-definitions: false
+
 server:
   shutdown: graceful
   error:
@@ -48,3 +61,15 @@ spring:
       on-profile: dev
   flyway:
     locations: classpath:db/migration,classpath:db/seed
+
+---
+# Dev e staging publicam o contrato sem login: /v1/openapi.json (o front gera os tipos dele) e /v1/docs.
+spring:
+  config:
+    activate:
+      on-profile: "dev | staging"
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

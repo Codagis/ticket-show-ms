@@ -345,15 +345,22 @@ public class OrganizationRepositoryImpl implements OrganizationCustomRepository 
 
 ## 11. Controllers e API REST
 
-- Prefixo `/api/v1/...`; rotas administrativas em `/api/v1/admin/...`; dados da própria pessoa em
-  `/api/v1/me/...`.
+- Prefixo `/v1/...`, igual às rotas dos cards (ex.: `POST /v1/pedidos`); rotas administrativas em
+  `/v1/admin/...`; dados da própria pessoa em `/v1/me/...`.
 - Usuário logado sempre via `@AuthenticationPrincipal AuthenticatedUser principal`. **Identificadores de
   organização ou usuário do próprio solicitante vêm da sessão, nunca do request.**
 - Autorização por papel com `@PreAuthorize("hasRole('PLATFORM_ADMIN')")` além das regras globais.
 - Entrada validada com `@Valid` + Bean Validation; parâmetros de paginação com `@Min`/`@Max` (máximo 100).
 - Status HTTP corretos: `201 Created` com `Location` ao criar, `204 No Content` em ações sem corpo.
-- Erros no formato **RFC 9457** (`application/problem+json`) com propriedade `code` estável, gerados por
-  `ApiExceptionHandler`/`SecurityExceptionHandler` (`Problems.of(...)`). Nunca devolver stack trace.
+- Erros no formato **RFC 9457** (`application/problem+json`, schema `ApiProblem`) com as extensões `code`
+  (catálogo `ErrorCode`, REGRAS §5.2), `fields` (só em validação) e `traceId`. Status: 400 validação
+  (`VALIDACAO`), 401/403 acesso, 404 inexistente **ou de outro dono**, 409 conflito de estado ou concorrência,
+  **422 regra de negócio**, 429 limite, 500 erro interno. Código novo entra no `ErrorCode` com o seu status.
+  Nunca devolver stack trace.
+- **Contrato OpenAPI** (`/v1/openapi.json`, Swagger UI em `/v1/docs`, só em dev e staging): todo endpoint
+  documenta exemplo do corpo do pedido (`@RequestBody(content = @Content(examples = ...))`) e de cada resposta de
+  sucesso com corpo (`@ApiResponse(..., examples = ...)`); as respostas de erro padrão entram sozinhas. O
+  `OpenApiDocumentTest` falha o build se uma rota ficar sem exemplo.
 
 ---
 

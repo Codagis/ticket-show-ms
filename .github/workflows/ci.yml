@@ -29,6 +29,12 @@ jobs:
           cache: maven
       - name: Lint, testes e cobertura
         run: ./mvnw -B verify
+      - name: Contrato OpenAPI
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi
+          path: target/openapi.json
+          retention-days: 30
       - name: Relatórios
         if: always()
         uses: actions/upload-artifact@v4

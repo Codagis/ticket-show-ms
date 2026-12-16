@@ -103,3 +103,16 @@ Regras em `docs/NORMAS_DE_DESENVOLVIMENTO.md`; decisões em `docs/adr`. `./mvnw 
 - **Testes:** `MigrationConventionTest` (nomes e sequência), `DatabaseSchemaTest` (todas as migrations aplicadas e as
   garantias do banco) e `DemoSeedTest` (um banco vazio sobe até a última versão com o seed; o seed é idempotente; só o
   perfil `dev` o carrega). No CI, o `./mvnw verify` roda todos.
+
+## Contrato OpenAPI (RNF-04)
+
+- **Onde:** `GET /v1/openapi.json` (o front gera os tipos a partir dele) e Swagger UI em `/v1/docs`. Abertos sem
+  login **só** nos perfis `dev` e `staging`; em produção as rotas não existem (404).
+- **Erros:** schema `ApiProblem` (RFC 9457 + `code`, `fields`, `traceId`) com o catálogo `ErrorCode` (REGRAS §5.2)
+  publicado como `enum`. Toda rota recebe sozinha as respostas 400, 401, 403, 404, 409, 422, 429 e 500, cada uma com
+  exemplo.
+- **Regra para cada endpoint novo:** exemplo do corpo do pedido e de cada resposta de sucesso. O `OpenApiDocumentTest`
+  falha o build se faltar.
+- **CI:** o `./mvnw verify` grava `target/openapi.json`, publicado como artefato `openapi` em cada execução (base para
+  o front comparar contratos com `openapi-diff`).
+- **Rotas:** prefixo `/v1`, como nos cards.

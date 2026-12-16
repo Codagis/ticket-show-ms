@@ -95,9 +95,13 @@ class DemoSeedTest extends PostgresTestSupport {
 	void onlyTheDevProfileLoadsTheDemoData() throws IOException {
 		List<PropertySource<?>> documents = new YamlPropertySourceLoader().load("application", new ClassPathResource("application.yml"));
 
-		assertThat(documents.getFirst().getProperty("spring.flyway.locations")).isEqualTo("classpath:db/migration");
-		assertThat(documents.getLast().getProperty("spring.config.activate.on-profile")).isEqualTo("dev");
-		assertThat(documents.getLast().getProperty("spring.flyway.locations")).isEqualTo(String.join(",", DEV_LOCATIONS));
+		List<Object> seedLocations = documents.stream()
+				.filter(document -> document.containsProperty("spring.flyway.locations"))
+				.map(document -> document.getProperty("spring.config.activate.on-profile") + "=" + document.getProperty("spring.flyway.locations"))
+				.map(Object.class::cast)
+				.toList();
+
+		assertThat(seedLocations).containsExactly("null=classpath:db/migration", "dev=" + String.join(",", DEV_LOCATIONS));
 		assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where script like 'R\\_\\_%'", Integer.class)).isZero();
 	}
 

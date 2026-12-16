@@ -291,6 +291,14 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   web compara (quebra de contrato falha o build — `openapi-diff`).
 - **Critérios:** toda rota dos cards aparece no OpenAPI com exemplo de pedido, resposta e erros.
 - **Depende de:** RNF-01.
+- **Estado do back-end:** ✅ 16/12/2026. springdoc em `/v1/openapi.json` e Swagger UI em `/v1/docs`, abertos sem
+  login só em `dev`/`staging` (404 em produção). Schema de erro `ApiProblem` (RFC 9457 + `code`, `fields`,
+  `traceId`) com o catálogo `ErrorCode` do §5.2 como `enum`; respostas 400/401/403/404/409/422/429/500 com exemplo
+  em toda rota; `OpenApiDocumentTest` falha o build se uma rota não tiver exemplo de pedido e de resposta. O CI
+  publica `target/openapi.json` como artefato. Decisões: prefixo `/v1` (NORMAS ajustadas), regra de negócio = 422,
+  erro em RFC 9457 com os códigos do REGRAS (chaves em inglês, não `codigo/mensagem/campos`). O critério «toda
+  rota dos cards» passa a valer a cada card (ainda não há rotas). Fica para o front: comparar com `openapi-diff`
+  no CI dele. A geração do erro em tempo de execução (`@RestControllerAdvice`, `traceId`) é o RNF-19.
 
 ### RNF-05 · Ambiente local com Docker Compose
 
