@@ -271,6 +271,14 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   `uuid` para ids expostos de usuário/pedido e `bigint` para internos; `timestamptz` sempre.
 - **Critérios:** banco vazio sobe até a última versão no CI; migration falha → deploy para.
 - **Depende de:** RNF-01.
+- **Estado do back-end:** ✅ 16/12/2026. Flyway com V1–V13 (esquema completo). Seed de demonstração em
+  `db/seed/R__demo_accounts.sql` (repetível, ids fixos, `on conflict do nothing`), só no perfil `dev`: admin, ana,
+  org, editor e os 5 organizadores do protótipo, com contas bancárias e a equipe da Produtora. Testes:
+  `MigrationConventionTest` (nome `V<n>__<modulo>_<assunto>`, versões sem buraco nem repetição), `DemoSeedTest`
+  (banco vazio → última versão com seed, idempotência, só dev) e contagem de migrations calculada pelos arquivos.
+  Ids: UUID v7 em todas as chaves e `bigint` só em logs, como mandam as NORMAS (o card pedia `bigint` para ids
+  internos). V1–V13 mantêm o nome antigo (já aplicadas). As contas de demo só fazem login quando o realm do
+  Keycloak tiver os mesmos ids (card de autenticação).
 
 ### RNF-04 · Contrato OpenAPI
 

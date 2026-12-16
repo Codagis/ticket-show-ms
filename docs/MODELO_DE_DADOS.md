@@ -10,7 +10,7 @@ As convenções seguem `NORMAS_DE_DESENVOLVIMENTO.md`, secção 12.
 cp .env.example .env                      # troque POSTGRES_PASSWORD
 docker compose up -d                       # contêiner ticket-show-db na porta 5433
 cp src/main/resources/application-dev.yml.example src/main/resources/application-dev.yml   # mesma senha
-./mvnw spring-boot:run                     # o Flyway cria as tabelas ao subir a API
+./mvnw spring-boot:run                     # o Flyway cria as tabelas ao subir a API (perfil dev: + contas de demonstração de db/seed)
 ```
 
 Testes: `./mvnw test` sobe um PostgreSQL 17 embutido (sem Docker) e aplica as migrations reais

@@ -29,6 +29,8 @@ spring:
     enabled: true
     locations: classpath:db/migration
     validate-on-migrate: true
+    # Um banco de dev que já recebeu o seed (repetível) continua a subir se for aberto sem o perfil dev.
+    ignore-migration-patterns: "*:future,repeatable:missing"
   mvc:
     problemdetails:
       enabled: true
@@ -37,3 +39,12 @@ server:
   shutdown: graceful
   error:
     include-stacktrace: never
+
+---
+# Desenvolvimento: além do esquema, carrega os dados de demonstração (contas do protótipo) de db/seed.
+spring:
+  config:
+    activate:
+      on-profile: dev
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed

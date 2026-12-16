@@ -359,9 +359,15 @@ public class OrganizationRepositoryImpl implements OrganizationCustomRepository 
 
 ## 12. Banco de dados e migrations
 
-- O esquema muda **somente por migration Flyway** em `src/main/resources/db/migration`
-  (`V<n>__<descricao>.sql`). O Hibernate só valida (`ddl-auto: validate`). Migration já aplicada
-  **nunca** é editada: crie uma nova.
+- O esquema muda **somente por migration Flyway** em `src/main/resources/db/migration`. O Hibernate só
+  valida (`ddl-auto: validate`). Migration já aplicada **nunca** é editada: crie uma nova.
+- Nome: `V<n>__<modulo>_<assunto>.sql`, minúsculas e `_` (ex.: `V14__order_seat_hold_expiry.sql`); V1–V13 são
+  anteriores à regra e mantêm o nome. Versões em sequência, sem buracos nem repetidas: antes de escolher o
+  número, veja a última na branch principal **e** nas branches abertas. O `MigrationConventionTest` falha o
+  build se a convenção for quebrada.
+- Dados de demonstração ficam em `src/main/resources/db/seed`, só como migration repetível (`R__<assunto>.sql`),
+  com ids fixos e `on conflict do nothing`; só o perfil `dev` carrega essa pasta. Nunca coloque dado de
+  demonstração numa `V*`.
 - Nomes de tabelas e colunas em inglês, `snake_case`, no singular. A tabela de pessoas chama-se `user`.
 - Chaves primárias UUID v7 geradas pela aplicação; pontos GPS e logs de auditoria usam `bigint` sequencial.
 - Enums em `varchar` com `CHECK` listando os valores; dinheiro em `bigint` (centavos, colunas `*_cents`; nunca `float`); datas em `timestamptz`.

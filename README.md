@@ -79,3 +79,27 @@ Regras em `docs/NORMAS_DE_DESENVOLVIMENTO.md`; decisões em `docs/adr`. `./mvnw 
 - **IntelliJ:** o ErrorProne precisa das flags de `.mvn/jvm.config` no build do Maven (já configuradas). Se o
   IntelliJ compilar com o próprio javac, delegue o build ao Maven (*Settings → Build Tools → Maven → Runner →
   Delegate IDE build/run actions to Maven*) ou ignore os avisos do ErrorProne no IDE.
+
+## Migrations e dados de demonstração (RNF-03)
+
+- **Esquema:** `src/main/resources/db/migration`, aplicado pelo Flyway ao subir a API (V1–V13 hoje). Nome
+  `V<n>__<modulo>_<assunto>.sql`, versões em sequência; migration publicada nunca é editada. Se uma migration falhar,
+  a API não sobe (e o deploy para).
+- **Dados de demonstração (só perfil `dev`):** `src/main/resources/db/seed/R__demo_accounts.sql`, com as contas do
+  protótipo:
+
+| E-mail | Papel | Observação |
+|---|---|---|
+| `admin@demo.com` | `PLATFORM_SUPER_ADMIN` | Equipe da plataforma |
+| `ana@demo.com` | `PARTICIPANT` | Participante com CPF e interesses |
+| `org@demo.com` | `ORGANIZER` | Produtora Exemplo (verificada) |
+| `editor@demo.com` | `PARTICIPANT` | Editora ativa da Produtora Exemplo |
+| `noite@demo.com`, `correr@demo.com` | `ORGANIZER` | Coletivo Noite e Associação Correr (KYC pendente) |
+| `aprender@demo.com`, `palco@demo.com` | `ORGANIZER` | Instituto Aprender e Bar do Palco (verificados) |
+
+  É uma migration repetível: roda de novo quando o arquivo muda, sem duplicar nem sobrescrever o que foi alterado.
+  O login é do Keycloak: as contas só entram quando o realm de dev tiver usuários com o mesmo id
+  (`external_subject`, ex.: `01940000-0000-7000-8000-000000000001`), senha `demo1234` como no protótipo.
+- **Testes:** `MigrationConventionTest` (nomes e sequência), `DatabaseSchemaTest` (todas as migrations aplicadas e as
+  garantias do banco) e `DemoSeedTest` (um banco vazio sobe até a última versão com o seed; o seed é idempotente; só o
+  perfil `dev` o carrega). No CI, o `./mvnw verify` roda todos.

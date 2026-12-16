@@ -8,6 +8,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -37,12 +39,13 @@ class DatabaseSchemaTest extends PostgresTestSupport {
 	private JdbcTemplate jdbc;
 
 	@Test
-	void everyMigrationIsAppliedSuccessfully() {
+	void everyMigrationIsAppliedSuccessfully() throws IOException {
 		Integer failed = jdbc.queryForObject("select count(*) from flyway_schema_history where not success", Integer.class);
 		Integer applied = jdbc.queryForObject("select count(*) from flyway_schema_history where version is not null", Integer.class);
 
+		int migrationFiles = MigrationConventionTest.versionsOf(MigrationConventionTest.fileNames(Path.of("src/main/resources/db/migration"))).size();
 		assertThat(failed).isZero();
-		assertThat(applied).isEqualTo(13);
+		assertThat(applied).isEqualTo(migrationFiles);
 	}
 
 	@Test
