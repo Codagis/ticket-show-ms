@@ -1,0 +1,6 @@
+# Copie para application-dev.yml (ignorado pelo Git) e use a mesma senha do .env.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/ticket-show-db
+    username: postgres
+    password: altere-me
