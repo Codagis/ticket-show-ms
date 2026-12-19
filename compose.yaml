@@ -30,23 +30,54 @@ services:
       start_period: 10s
     stop_grace_period: 30s
 
+  keycloak-db:
+    image: postgres:17-alpine
+    container_name: ticket-show-keycloak-db
+    restart: unless-stopped
+    # Banco próprio do Keycloak (RNF-16), separado do banco da API e sem porta no computador.
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Defina KEYCLOAK_DB_PASSWORD no .env}
+      TZ: UTC
+    volumes:
+      - ticket-show-keycloak-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    stop_grace_period: 30s
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.6
     container_name: ticket-show-keycloak
     restart: unless-stopped
-    # Modo de desenvolvimento (banco interno do Keycloak). Importa ao subir os realms de infra/keycloak/import:
-    # o realm do Ticket Show, com clientes, papéis e as contas de demonstração, chega com o RNF-16.
+    # Realm ticket-show versionado (RNF-16): importado ao subir se ainda não existir no banco do Keycloak.
+    # Em dev entram também as contas de demonstração (infra/keycloak/demo), com os ids do seed da API.
     command: ["start-dev", "--import-realm"]
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Defina KEYCLOAK_ADMIN_PASSWORD no .env}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Defina KEYCLOAK_DB_PASSWORD no .env}
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_PORT: "8080"
+      KC_TICKET_SHOW_MS_SECRET: ${KEYCLOAK_TICKET_SHOW_MS_SECRET:?Defina KEYCLOAK_TICKET_SHOW_MS_SECRET no .env}
+      KC_SMTP_HOST: mailpit
+      KC_SMTP_PORT: "1025"
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-8181}:8080"
     volumes:
-      - ./infra/keycloak/import:/opt/keycloak/data/import:ro
-      - ticket-show-keycloak-data:/opt/keycloak/data
+      - ./infra/keycloak/import/ticket-show-realm.json:/opt/keycloak/data/import/ticket-show-realm.json:ro
+      - ./infra/keycloak/demo/ticket-show-users-0.json:/opt/keycloak/data/import/ticket-show-users-0.json:ro
+      - ./infra/keycloak/themes/ticket-show:/opt/keycloak/themes/ticket-show:ro
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
       interval: 10s
@@ -124,7 +155,7 @@ services:
 volumes:
   ticket-show-db-data:
     name: ticket-show-db-data
-  ticket-show-keycloak-data:
-    name: ticket-show-keycloak-data
+  ticket-show-keycloak-db-data:
+    name: ticket-show-keycloak-db-data
   ticket-show-storage-data:
     name: ticket-show-storage-data

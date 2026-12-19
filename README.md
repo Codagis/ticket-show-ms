@@ -98,8 +98,8 @@ Regras em `docs/NORMAS_DE_DESENVOLVIMENTO.md`; decisões em `docs/adr`. `./mvnw 
 | `aprender@demo.com`, `palco@demo.com` | `ORGANIZER` | Instituto Aprender e Bar do Palco (verificados) |
 
   É uma migration repetível: roda de novo quando o arquivo muda, sem duplicar nem sobrescrever o que foi alterado.
-  O login é do Keycloak: as contas só entram quando o realm de dev tiver usuários com o mesmo id
-  (`external_subject`, ex.: `01940000-0000-7000-8000-000000000001`), senha `demo1234` como no protótipo.
+  O login é do Keycloak: o realm de dev (RNF-16) traz as mesmas contas com o mesmo id (`external_subject`, ex.:
+  `01940000-0000-7000-8000-000000000001`), senha `demo1234` como no protótipo.
 - **Testes:** `MigrationConventionTest` (nomes e sequência), `DatabaseSchemaTest` (todas as migrations aplicadas e as
   garantias do banco) e `DemoSeedTest` (um banco vazio sobe até a última versão com o seed; o seed é idempotente; só o
   perfil `dev` o carrega). No CI, o `./mvnw verify` roda todos.
@@ -117,6 +117,37 @@ Regras em `docs/NORMAS_DE_DESENVOLVIMENTO.md`; decisões em `docs/adr`. `./mvnw 
   o front comparar contratos com `openapi-diff`).
 - **Rotas:** prefixo `/v1`, como nos cards.
 
+## Keycloak (RNF-16)
+
+O realm `ticket-show` é versionado em `infra/keycloak/import/ticket-show-realm.json` e importado pelo Keycloak ao
+subir (`--import-realm`, só se o realm ainda não existir no banco do Keycloak). O mesmo arquivo serve a dev,
+staging e produção: o que muda por ambiente vem de variáveis (`${VAR:padrão}` no JSON).
+
+| Item | Valor |
+|---|---|
+| Clientes públicos (Authorization Code + PKCE S256, sem implicit nem senha direta) | `ticket-show-cliente` (`TS_URL_CLIENTE`, padrão http://localhost:3000), `ticket-show-organizador` (`TS_URL_ORGANIZADOR`, 3001), `ticket-show-admin` (`TS_URL_ADMIN`, 3002), `ticket-show-app-cliente` e `ticket-show-app-organizador` (`TS_APP_*_REDIRECT`, esquema `br.com.ticketshow.*:/callback`) |
+| Cliente confidencial | `ticket-show-ms`: só service account, com `manage-users`/`view-users`/`query-users` (Admin API); segredo em `KC_TICKET_SHOW_MS_SECRET` (no compose, `KEYCLOAK_TICKET_SHOW_MS_SECRET` do `.env`) |
+| Audiência | todo token dos clientes públicos leva `aud: ticket-show-ms` |
+| Papéis de realm | `participante` (padrão de toda conta nova), `organizador`, `admin`; `segundo-fator` (interno) é herdado por organizador e admin |
+| Sessão | token de acesso 5 min; sessão ociosa 30 min (vida do refresh); sessão máxima 10 h, e 8 h no cliente `ticket-show-admin` |
+| 2FA (P17, padrão a) | fluxo `navegador ticket-show`: quem tem `segundo-fator` configura o TOTP no primeiro login e depois sempre informa o código |
+| Senha | mínimo 8, diferente do e-mail; recuperação por link de 1 h |
+| Bloqueio | 5 falhas → 15 min bloqueado |
+| Cadastro | aberto, e-mail como usuário, confirmação de e-mail; e-mails pelo Mailpit em dev (`KC_SMTP_*`) |
+| Tema | `infra/keycloak/themes/ticket-show` (sobre o `keycloak.v2`), CSS copiado de `ticket-show-web/packages/ui/src/keycloak.css` |
+
+- **Contas de demonstração** só em dev: `infra/keycloak/demo/ticket-show-users-0.json` (montado pelo compose), as 8
+  contas do seed com os mesmos ids e senha `demo1234`. Em produção monta-se só o realm.
+- **Banco próprio:** o Keycloak usa o PostgreSQL `ticket-show-keycloak-db` (volume `ticket-show-keycloak-db-data`),
+  separado do banco da API.
+- **Mudar o realm:** editar o JSON e subir num Keycloak novo. Como o import ignora realm existente, num ambiente
+  que já tem o realm a mudança vai pelo console ou pela Admin API e depois volta ao JSON (exportar com
+  `kc.sh export --realm ticket-show --users skip`).
+- **Pendente:** login social Google/Apple (P16 sem resposta: precisa das credenciais de cada provedor), aceite dos
+  termos e CPF no cadastro e o listener de eventos para a API (T-01.01).
+- **Teste:** `KeycloakRealmTest` confere no build os clientes PKCE, o cliente confidencial, os tempos, a senha, o
+  bloqueio, o 2FA e que as contas de demonstração batem com o seed da API.
+
 ## Ambiente local com Docker Compose (RNF-05)
 
 `docker compose up -d` sobe a infraestrutura; `docker compose --profile app up -d --build` sobe também a API em
@@ -126,7 +157,8 @@ no `.env`:
 | Serviço | Contêiner | Endereço | Para quê |
 |---|---|---|---|
 | PostgreSQL 17 | `ticket-show-db` | `localhost:5433` | Banco da API (`ticket-show-db`) |
-| Keycloak 26.6 | `ticket-show-keycloak` | http://localhost:8181 | Login (console com `KEYCLOAK_ADMIN_*` do `.env`); realm do Ticket Show no RNF-16 |
+| Keycloak 26.6 | `ticket-show-keycloak` | http://localhost:8181 | Login, realm `ticket-show` (RNF-16); console com `KEYCLOAK_ADMIN_*` do `.env` |
+| PostgreSQL 17 | `ticket-show-keycloak-db` | só na rede do compose | Banco próprio do Keycloak |
 | Mailpit | `ticket-show-mailpit` | http://localhost:8026 (SMTP `localhost:1026`) | Caixa de e-mails de teste (a antiga página `/emails` do protótipo) |
 | SeaweedFS (S3) | `ticket-show-storage` | http://localhost:8333 | Arquivos (capas, plantas, documentos) com API S3, sem credenciais no local |
 | WireMock | `ticket-show-psp` | http://localhost:8089 | Simulador do gateway no formato do Mercado Pago |

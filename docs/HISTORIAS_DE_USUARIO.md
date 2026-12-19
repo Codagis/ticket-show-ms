@@ -316,7 +316,7 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   26.6 com importação de realm ligada (8181), Mailpit (8026/1026), SeaweedFS com API S3 (8333; o MinIO deixou de
   publicar imagens) e WireMock simulando o Mercado Pago (8089: cartão aprovado/recusado, Pix pago, webhook para a
   `notification_url`); API em contêiner no perfil `app` (8081, `Dockerfile`). Portas desviadas da Via Media e
-  configuráveis no `.env`. Falta: o realm do Keycloak (RNF-16), a construção da imagem da API (não verificada:
+  configuráveis no `.env`. O realm do Keycloak chegou no RNF-16. Falta: a construção da imagem da API (não verificada:
   precisa das imagens `eclipse-temurin:25`), os apps web (3000–3003, o front ainda não existe) e, por isso, o
   critério da compra completa em máquina nova.
 
@@ -331,6 +331,12 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   cache remoto do Turbo no CI; versões de dependências alinhadas (syncpack).
 - **Critérios:** `pnpm turbo build --filter=...[origin/main]` só constrói o que mudou.
 - **Depende de:** —.
+- **Estado (front):** ✅ 16/12/2026. Repositório `/home/kau-ferreira/Codagis/ticket-show-web` (não `ticketeira-web`):
+  pnpm 12 + Turborepo 2; `apps/cliente` (Next.js 16, 3000), `organizador` e `admin` (Vite 8 + React Router, 3001 e
+  3002), `checkin` (Vite, 3003); `packages/ui`, `mapa-lugares`, `api`, `auth`, `utils`, `config` (ESLint estrito,
+  tsconfig estrito, tokens Tailwind do protótipo); Vitest; Playwright em `e2e/`; syncpack; CI com filtro por
+  mudança e cache remoto do Turbo (`TURBO_TOKEN`/`TURBO_TEAM`). Apps e pacotes são esqueletos: o conteúdo é dos
+  RNF-07 a RNF-15. TypeScript 6.0 (o 7 ainda não é suportado pelo typescript-eslint).
 
 ### RNF-11 · Pacote `ui`
 
@@ -344,6 +350,17 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   acessibilidade (axe) em cada componente; exporta CSS para o tema do Keycloak.
 - **Critérios:** todos os componentes navegáveis por teclado; contraste AA.
 - **Depende de:** RNF-06.
+- **Estado (front):** 🟡 17/12/2026, em `ticket-show-web/packages/ui`. Cada componente é uma pasta com `index.tsx`
+  (HTML), `container.ts` (lógica) e `style.css` (CSS), regra conferida por `pnpm estrutura`. Feito: os 22 componentes pedidos (Button, Input
+  e Textarea, Select, Seg, Switch, Modal, Drawer, Toast, Tag, Tabs, Pager, SearchBox, Kpi, EmptyState, Skeleton,
+  EventCard, EventSections, VenueForm, PlanViewer e os gráficos Bars e ProgressBar), Tailwind 4 com os tokens do
+  protótipo, Storybook 11 com o addon de acessibilidade, axe em todas as stories (Vitest + jsdom), testes de teclado
+  (Modal/Drawer prendem e devolvem o foco, Tabs com setas/Home/End), teste de contraste AA dos tokens e
+  `@ticketshow/ui/keycloak.css`. Ajustes ao protótipo para cumprir o AA: verde de sucesso `#1E7F4F`→`#1D7A4C`, azul
+  do Pager escuro `#4F6BFF`→`#4A66FA` e borda dos campos `#CFCFD8`→`#8A8A96`. Falta: o contraste é verificado só
+  nos tokens (o axe no jsdom não mede cor; no navegador, ver a aba Accessibility do Storybook) e o `keycloak.css` já é
+  carregado pelo tema do RNF-16 (contraste da tela de login não medido). Os componentes só desenham: VenueForm e PlanViewer recebem dados e
+  callbacks, a ligação à API é do RNF-13.
 
 ### RNF-13 · Pacote `api`
 
@@ -355,6 +372,12 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   `Idempotency-Key` nas rotas de dinheiro, `X-Request-Id`; converte erros no tipo `ErroApi` (RNF-19); retry só em GET e 502/503/504.
 - **Critérios:** mudar um campo no OpenAPI quebra a compilação de quem o usa.
 - **Depende de:** RNF-04, RNF-06.
+- **Estado (front):** 🟡 17/12/2026, em `ticket-show-web/packages/api`. Feito: tipos gerados do OpenAPI com
+  `openapi-typescript` (contrato e tipos versionados, `test` falha se estiverem fora de sincronia), cliente
+  `openapi-fetch` com token (via `obterToken`, a ligar no RNF-14), `X-Request-Id`, `Idempotency-Key` nas rotas de
+  dinheiro do REGRAS §5.2, repetição só de GET em 502/503/504, `ErroApi` com `porCampo` e `criarQueryClient` (TanStack
+  Query). Critério provado: mudar campo ou código do contrato quebra a compilação. Falta: os hooks por recurso, porque o
+  OpenAPI ainda não tem nenhuma rota (entram com cada card de endpoint, em `src/recursos/`).
 
 ### RNF-14 · Pacote `auth`
 
@@ -392,6 +415,16 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   force; tema próprio; realm exportado e versionado; banco próprio no PostgreSQL.
 - **Critérios:** realm sobe idêntico em dev, staging e produção a partir do arquivo versionado.
 - **Depende de:** RNF-05.
+- **Estado do back-end:** 🟡 17/12/2026. Realm `ticket-show` (não `ticketeira`) versionado em
+  `infra/keycloak/import/ticket-show-realm.json`, importado pelo compose com banco PostgreSQL próprio
+  (`ticket-show-keycloak-db`): clientes públicos PKCE `ticket-show-{cliente,organizador,admin,app-cliente,app-organizador}`,
+  confidencial `ticket-show-ms` (service account para a Admin API, segredo por variável), papéis `participante`
+  (padrão), `organizador`, `admin`; token 5 min, refresh 30 min, admin 8 h; senha 8+ e diferente do e-mail;
+  5 falhas → 15 min; TOTP obrigatório para organizador e admin (P17, padrão a); tema `ticket-show` com o CSS do
+  `packages/ui`; contas de demonstração (só dev) com os ids do seed. Verificado num Keycloak 26.6 de teste: login
+  com PKCE, refresh, 2FA (configurar, código errado recusado, certo aceito), bloqueio, política de senha, segredo e
+  reinício sem reimportar. Falta: Google/Apple (P16 sem resposta, precisa das credenciais), aceite dos termos e
+  CPF no cadastro (T-01.01) e o ambiente de staging/produção, que ainda não existe.
 
 ### RNF-17 · Autorização por papel, área e organizador
 

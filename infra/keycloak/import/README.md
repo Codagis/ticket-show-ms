@@ -1,5 +1,6 @@
-# Realms importados pelo Keycloak local
+# Realm do Ticket Show
 
-O contêiner `ticket-show-keycloak` importa, ao subir, todo `*.json` desta pasta (`start-dev --import-realm`).
-O realm do Ticket Show (clientes PKCE, papéis e as contas de demonstração com os mesmos ids do seed
-`db/seed/R__demo_accounts.sql`) entra aqui no RNF-16. Realm que já existe no Keycloak não é sobrescrito.
+`ticket-show-realm.json` é o realm versionado (RNF-16): o Keycloak o importa ao subir (`start-dev --import-realm`)
+se o realm ainda não existir no banco dele. Vale para todos os ambientes; URLs e segredo vêm de variáveis
+(`TS_URL_*`, `TS_APP_*_REDIRECT`, `KC_TICKET_SHOW_MS_SECRET`, `KC_SMTP_*`). As contas de demonstração ficam à
+parte, em `../demo`, e só o compose de dev as monta. Detalhes na secção «Keycloak (RNF-16)» do README da raiz.
