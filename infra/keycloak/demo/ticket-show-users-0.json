@@ -1,0 +1,163 @@
+{
+  "realm": "ticket-show",
+  "users": [
+    {
+      "id": "01940000-0000-7000-8000-000000000001",
+      "username": "admin@demo.com",
+      "email": "admin@demo.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Equipe",
+      "lastName": "da Plataforma",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ticket-show",
+        "admin"
+      ]
+    },
+    {
+      "id": "01940000-0000-7000-8000-000000000002",
+      "username": "ana@demo.com",
+      "email": "ana@demo.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ana",
+      "lastName": "Souza",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ticket-show"
+      ]
+    },
+    {
+      "id": "01940000-0000-7000-8000-000000000003",
+      "username": "org@demo.com",
+      "email": "org@demo.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Marina",
+      "lastName": "Duarte",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ticket-show",
+        "organizador"
+      ]
+    },
+    {
+      "id": "01940000-0000-7000-8000-000000000004",
+      "username": "noite@demo.com",
+      "email": "noite@demo.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rafael",
+      "lastName": "Menezes",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ticket-show",
+        "organizador"
+      ]
+    },
+    {
+      "id": "01940000-0000-7000-8000-000000000005",
+      "username": "aprender@demo.com",
+      "email": "aprender@demo.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Paula",
+      "lastName": "Ribeiro",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ticket-show",
+        "organizador"
+      ]
+    },
+    {
+      "id": "01940000-0000-7000-8000-000000000006",
+      "username": "correr@demo.com",
+      "email": "correr@demo.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Jorge",
+      "lastName": "Lima",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ticket-show",
+        "organizador"
+      ]
+    },
+    {
+      "id": "01940000-0000-7000-8000-000000000007",
+      "username": "palco@demo.com",
+      "email": "palco@demo.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Luiz",
+      "lastName": "Fonseca",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ticket-show",
+        "organizador"
+      ]
+    },
+    {
+      "id": "01940000-0000-7000-8000-000000000008",
+      "username": "editor@demo.com",
+      "email": "editor@demo.com",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bianca",
+      "lastName": "Editora",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ticket-show"
+      ]
+    }
+  ]
+}

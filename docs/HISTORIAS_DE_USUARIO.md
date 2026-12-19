@@ -390,6 +390,17 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   lista de domínios.
 - **Critérios:** recarregar a página mantém a sessão; token nunca vai para `localStorage`.
 - **Depende de:** RNF-16.
+- **Estado (front):** 🟡 19/12/2026, em `ticket-show-web/packages/auth`. `oidc-client-ts` 3.5.0 nas SPAs
+  (`organizador`, `admin`): tokens em memória (`InMemoryWebStorage`), renovação automática, recarregar recupera a
+  sessão por login silencioso (`prompt=none`). No `cliente`: troca do código no servidor (rotas `/auth/entrar`,
+  `/auth/callback`, `/auth/sessao`, `POST /auth/sair`) e sessão em cookie httpOnly cifrado (AES-GCM, em pedaços).
+  `AuthProvider`, `useSession`, `RequireRole`, `RequireArea`; logout global pelo `end_session`; `returnTo` validado
+  contra a lista de domínios. Os 3 apps já usam o pacote (organizador exige `organizador`, admin exige `admin`).
+  Verificado: 46 testes (Keycloak simulado) e, contra um Keycloak 26.6 real com o realm do RNF-16, o fluxo do
+  `cliente` (login, recarregar com o servidor reiniciado, logout global, TOTP do organizador, `returnTo` externo
+  descartado) e o login silencioso que as SPAs usam. Falta: o recarregar das SPAs num navegador de verdade
+  (Playwright sem navegadores instalados), as áreas reais (`carregarAreas` espera o `GET /me` do T-01.01) e o
+  app `checkin` (login do staff, fora do card).
 
 ### RNF-15 · Pacote `utils`
 
