@@ -412,6 +412,13 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   (validar e mascarar), slug, normalizar texto sem acento, schemas Zod compartilhados (titular, comprador, cupom).
 - **Critérios:** 100% de cobertura de testes.
 - **Depende de:** RNF-06.
+- **Estado (front):** ✅ 19/12/2026, em `ticket-show-web/packages/utils` (`date-fns` 4.4.0, `date-fns-tz` 3.2.0,
+  `zod` 4.6.7). Dinheiro (centavos ↔ «R$ 1.234,56»), datas no fuso do evento (exibição e campo `datetime-local`),
+  CPF/CNPJ/telefone (validar, máscara ao digitar, CPF oculto), `normalizarTexto`, `gerarSlug` e schemas Zod de
+  comprador, titular e cupom com os limites das colunas e os valores do banco. 116 testes, cobertura de 100%
+  (linhas, ramos, funções) exigida pelo `pnpm test`. Observações: o CNPJ alfanumérico (Receita, desde julho de
+  2026) não é aceito, como no banco (`^[0-9]{14}$`); no seed da API, o CPF `37155241006` e os 4 CNPJs dos
+  organizadores têm dígito verificador inválido.
 
 ### RNF-16 · Keycloak
 
