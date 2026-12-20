@@ -148,6 +148,57 @@ staging e produção: o que muda por ambiente vem de variáveis (`${VAR:padrão}
 - **Teste:** `KeycloakRealmTest` confere no build os clientes PKCE, o cliente confidencial, os tempos, a senha, o
   bloqueio, o 2FA e que as contas de demonstração batem com o seed da API.
 
+## Autorização (RNF-17)
+
+Toda a API, exceto a documentação (`/v1/openapi.json`, `/v1/docs`), exige login. Há duas cadeias de segurança
+(`security/config/SecurityConfig`):
+
+| Rotas | Quem entra | Como |
+|---|---|---|
+| `/v1/checkin/**` | staff de portaria | `Authorization: Bearer <token do aparelho>`; o banco guarda só o SHA-256 (`checkin_staff_token.token_hash`). Token do Keycloak não vale aqui |
+| todo o resto | usuários do Keycloak | `Authorization: Bearer <access token>` do realm `ticket-show` |
+
+- **Token do Keycloak:** RS256 pelas chaves do realm (`KEYCLOAK_JWK_SET_URI`), `iss` = `KEYCLOAK_ISSUER`,
+  `aud` com `ticket-show-ms`, `azp` entre os 5 clientes do realm, `typ` `Bearer`, `sub` presente e dentro da validade
+  (`ticket-show.security.*` no `application.yml`). No compose a API busca as chaves em `keycloak:8080` e aceita o
+  issuer `localhost:8181`, que é o que os navegadores veem.
+- **Papéis vêm do banco**, não do token: a cada requisição a conta é carregada por `"user".external_subject = sub`
+  e ganha `ROLE_<user_role.role>` (`ROLE_PARTICIPANT`, `ROLE_ORGANIZER`, `ROLE_PLATFORM_*`). Conta `CLOSED` → 401.
+  Quem ainda não tem conta no banco (primeiro login) entra sem papéis; o perfil nasce no `GET /v1/me` (T-01.01).
+- **Áreas do painel do organizador** (REGRAS §3.1): rota `/v1/org/**` leva
+  `@PreAuthorize("@acesso.area('<área>')")`, com a área entre `dashboard`, `eventos`, `locais`, `participantes`,
+  `cupons`, `checkin`, `financeiro`, `configuracoes` (`organizer/enums/OrganizerArea`). O bean `acesso`
+  (`security/service/OrganizerAccessService`) acha o organizador do usuário (dono em `organizer.owner_user_id` ou
+  membro `ACTIVE` em `organizer_member`) e confere o papel (`organizer/enums/TeamRole`):
+
+  | Papel | Áreas |
+  |---|---|
+  | Proprietário, Administrador | todas |
+  | Editor | dashboard, eventos, locais, participantes, cupons, checkin |
+  | Financeiro | dashboard, financeiro |
+  | Somente check-in | checkin |
+
+  Fora de uma equipe → 403 `AUTH_SEM_PERMISSAO`; papel sem a área → 403 `EQUIPE_PAPEL_SEM_ACESSO`.
+- **Cache de 30 s** (`access-cache-ttl`) do vínculo usuário → organizador. Quem mudar a equipe (aceitar convite,
+  trocar papel, remover membro, trocar dono) publica `organizer/dto/OrganizerMembershipChanged(userId)` e o cache
+  daquele usuário cai na hora.
+- **Filtro por organizador** (REGRAS §5.3): o service pega `acesso.context().organizerId()` e o repository filtra
+  com `:organizerId`. Registro de outro organizador → `ResourceNotFoundException` → 404 `RECURSO_NAO_ENCONTRADO`
+  (o mesmo de quando não existe). O `OrganizerScopeTest` lê as migrations, acha as tabelas com `organizer_id` e
+  falha o build se um SQL de `*RepositoryImpl` usar uma delas sem `:organizerId`. Para ler vários organizadores de
+  propósito (login, vitrine pública, painel da plataforma), anotar o repository com
+  `@CrossOrganizerQuery("motivo")`.
+- **Rotas do organizador sem regra quebram o build:** o `OrganizerRoutesGuardTest` percorre todas as rotas
+  `/v1/org/**` e exige `@acesso.area` com uma área válida.
+- **Staff:** token inexistente, revogado ou vencido → 401; staff `PAUSED` → 403 `STAFF_PAUSADO`; convite ou aparelho
+  ainda sem aprovação → 403 `STAFF_AGUARDANDO`. O controller recebe `@AuthenticationPrincipal StaffPrincipal` (staff,
+  organizador, evento ou `ALL_EVENTS`, papel e portão), com `ROLE_STAFF` e `ROLE_STAFF_GATE`/`ROLE_STAFF_SUPERVISOR`.
+- **Erros** 401/403/404 em `application/problem+json` (`ApiProblem`), com `traceId` igual ao `X-Request-Id` recebido
+  (8 a 64 letras, números ou `-`) ou um novo.
+- **Testes:** `support/SecurityTestSupport` assina tokens RS256 com uma chave do teste e valida com as mesmas regras de
+  produção (`bearer(sub)`, `bearer(sub, claims -> ...)`), e cria contas, organizadores, membros, eventos e tokens de
+  staff. Exemplo completo em `security/AuthorizationRulesTest`.
+
 ## Ambiente local com Docker Compose (RNF-05)
 
 `docker compose up -d` sobe a infraestrutura; `docker compose --profile app up -d --build` sobe também a API em

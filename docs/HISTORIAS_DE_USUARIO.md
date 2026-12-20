@@ -456,6 +456,17 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   token próprio (filtro separado em `/checkin/*`).
 - **Critérios:** teste automatizado para cada rota `/org/*` com papel sem a área → 403 e organizador errado → 404.
 - **Depende de:** RNF-16.
+- **Estado do back-end:** ✅ 19/12/2026. Resource server JWT (RS256, `iss`, `aud` `ticket-show-ms`, `azp`, `typ`,
+  `sub`), papéis e estado da conta lidos do banco por `external_subject` (conta encerrada → 401). Bean `acesso` com
+  `@PreAuthorize("@acesso.area('...')")` pela matriz §3.1 (dono ou membro `ACTIVE`), cache de 30 s invalidado pelo
+  evento `OrganizerMembershipChanged`; 403 `AUTH_SEM_PERMISSAO` / `EQUIPE_PAPEL_SEM_ACESSO`; 404
+  `RECURSO_NAO_ENCONTRADO` para recurso de outro organizador. Cadeia própria em `/v1/checkin/**` com o token do
+  aparelho (SHA-256), 403 `STAFF_PAUSADO` / `STAFF_AGUARDANDO`. Build barra rota `/v1/org/**` sem área
+  (`OrganizerRoutesGuardTest`) e SQL de tabela com `organizer_id` sem `:organizerId` (`OrganizerScopeTest`,
+  exceção com `@CrossOrganizerQuery`). Ainda não há rotas `/org/*`: o teste de 403/404 de cada uma entra com o card
+  dela, usando o `SecurityTestSupport`. Fica para os cards da equipe e do staff: publicar o
+  `OrganizerMembershipChanged`, manter o papel `organizador` do Keycloak em dia com o banco (é ele que liga o 2FA)
+  e atualizar `checkin_staff_token.last_used_at`.
 
 ### RNF-19 · Contrato de erros e cliente HTTP
 

@@ -36,6 +36,19 @@ spring:
       enabled: true
 
 # Contrato OpenAPI (RNF-04): desligado por padrão (produção); ligado só em dev e staging, mais abaixo.
+ticket-show:
+  security:
+    issuer: ${KEYCLOAK_ISSUER:http://localhost:8181/realms/ticket-show}
+    jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8181/realms/ticket-show/protocol/openid-connect/certs}
+    audience: ticket-show-ms
+    authorized-clients:
+      - ticket-show-cliente
+      - ticket-show-organizador
+      - ticket-show-admin
+      - ticket-show-app-cliente
+      - ticket-show-app-organizador
+    access-cache-ttl: 30s
+
 springdoc:
   api-docs:
     enabled: false

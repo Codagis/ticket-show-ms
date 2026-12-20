@@ -40,4 +40,8 @@ public record ApiProblem(
 		@Schema(description = "Identificador para achar a requisição no log.", example = "4bf92f3577b34da6", requiredMode = Schema.RequiredMode.REQUIRED)
 		String traceId) {
 
+	public static ApiProblem of(ErrorCode code, String detail, String instance, String traceId) {
+		return new ApiProblem("about:blank", code.getLabel(), code.getHttpStatus(), detail, instance, code, null, traceId);
+	}
+
 }
