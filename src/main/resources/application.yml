@@ -34,6 +34,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  # Mensagens de validação sempre em pt-BR, qualquer que seja o Accept-Language.
+  web:
+    locale: pt_BR
+    locale-resolver: fixed
 
 # Contrato OpenAPI (RNF-04): desligado por padrão (produção); ligado só em dev e staging, mais abaixo.
 ticket-show:
@@ -65,6 +69,11 @@ server:
   shutdown: graceful
   error:
     include-stacktrace: never
+
+# Toda linha de log leva o traceId da requisição (o mesmo do X-Request-Id e do ApiProblem).
+logging:
+  pattern:
+    correlation: "[%X{traceId:-}] "
 
 ---
 # Desenvolvimento: além do esquema, carrega os dados de demonstração (contas do protótipo) de db/seed.

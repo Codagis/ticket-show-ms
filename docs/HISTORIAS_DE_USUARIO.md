@@ -479,6 +479,16 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   no front, `ErroApi` com `porCampo(nome)` para formulários.
 - **Critérios:** toda resposta de erro tem `traceId` que acha o log.
 - **Depende de:** RNF-01, RNF-13.
+- **Estado do back-end:** ✅ 20/12/2026. `ApiExceptionHandler` (estende o `ResponseEntityExceptionHandler`) e
+  `ApiErrorController` (no lugar do `/error` do Spring): toda falha sai como `ApiProblem` RFC 9457 com `code`,
+  `detail` em pt-BR, `fields` com todos os erros de validação e `traceId`. O `RequestIdFilter` devolve o
+  `X-Request-Id` em toda resposta e grava o `traceId` em toda linha de log. 500 com mensagem genérica, detalhes só
+  no log. Exceções das normas em `commons/exception`: `DomainGuard`, `DomainRuleViolationException` (422),
+  `ResourceConflictException` (409), `ResourceNotFoundException` (404). Códigos novos no catálogo:
+  `REGRA_NEGOCIO` (422, regra sem código próprio) e `REQUISICAO_INVALIDA` (JSON malformado, 405, 415). O corpo
+  segue as NORMAS §11 e o schema já gerado no front (`code`/`detail`/`fields`), não os nomes em português do
+  exemplo da §5.2 (`codigo`/`mensagem`/`campos`). Front: `ErroApi.porCampo` já existia (RNF-13); tipos
+  regenerados com os dois códigos novos.
 
 ### RNF-26 · Jobs agendados com lock
 

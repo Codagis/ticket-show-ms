@@ -199,6 +199,52 @@ Toda a API, exceto a documentação (`/v1/openapi.json`, `/v1/docs`), exige logi
   produção (`bearer(sub)`, `bearer(sub, claims -> ...)`), e cria contas, organizadores, membros, eventos e tokens de
   staff. Exemplo completo em `security/AuthorizationRulesTest`.
 
+## Contrato de erros (RNF-19)
+
+Toda resposta de erro é `application/problem+json` com o schema `ApiProblem` (RFC 9457, REGRAS §5.2):
+
+```json
+{
+  "type": "about:blank",
+  "title": "Lugar ocupado",
+  "status": 409,
+  "detail": "O lugar C105 acabou de ser ocupado. Escolha outro.",
+  "instance": "/v1/pedidos",
+  "code": "PEDIDO_LUGAR_OCUPADO",
+  "fields": null,
+  "traceId": "4bf92f3577b34da6"
+}
+```
+
+- **`code`** vem do enum `commons/enums/ErrorCode`, publicado no OpenAPI (o front gera o tipo a partir dele).
+  O front decide pelo `code`, nunca pelo texto. O `detail` é a mensagem em pt-BR para mostrar ao usuário.
+- **`traceId`**: o `X-Request-Id` que o front mandou (8 a 64 letras, números ou `-`) ou um novo. O
+  `RequestIdFilter` o devolve no cabeçalho `X-Request-Id` de **toda** resposta e o põe no MDC: toda linha de log
+  da requisição sai com `[<traceId>]`. Para achar o log de um erro, basta procurar pelo `traceId`.
+- **Como lançar erros** (`commons/exception`):
+
+  | Situação | Exceção | Resposta |
+  |---|---|---|
+  | Pré-condição de domínio | `DomainGuard.require/notNull/notBlank/maxLength` | 422 `REGRA_NEGOCIO` (ou o código passado) |
+  | Regra de negócio com código próprio | `new DomainRuleViolationException(ErrorCode.CUPOM_EXPIRADO, "...")` | status do código (422) |
+  | Conflito de estado ou de concorrência | `new ResourceConflictException("...")` ou com código (`PEDIDO_LUGAR_OCUPADO`) | 409 `ESTADO_INVALIDO` ou o código |
+  | Não existe ou é de outro dono | `new ResourceNotFoundException("Evento")` | 404 `RECURSO_NAO_ENCONTRADO` |
+
+- **Tratados sozinhos** pelo `ApiExceptionHandler`:
+  - `@Valid` no corpo, `@Validated` nos parâmetros, parâmetro, cabeçalho ou parte ausentes, tipo errado
+    (inclusive dentro do JSON) → 400 `VALIDACAO` com **todos** os erros em `fields` (`nome`, `itens[1].lugar`,
+    `Idempotency-Key`). As mensagens do Bean Validation saem sempre em pt-BR (`spring.web.locale`).
+  - JSON malformado, método ou `Content-Type` não aceitos → `REQUISICAO_INVALIDA` com o status real (400, 405
+    com `Allow`, 415).
+  - Rota inexistente → 404 `RECURSO_NAO_ENCONTRADO`.
+  - Negação do `@PreAuthorize` → 403 com o código da regra (`EQUIPE_PAPEL_SEM_ACESSO`) ou `AUTH_SEM_PERMISSAO`.
+  - Qualquer outra exceção → 500 `ERRO_INTERNO` com mensagem genérica; a exceção, com stack trace, vai só para o
+    log.
+- **Erro fora dos controllers** (num filtro, no servidor): o `/error` padrão do Spring foi trocado pelo
+  `ApiErrorController`, que também responde `ApiProblem` e registra o 5xx no log com o `traceId`.
+- **Teste:** `commons/config/ApiErrorContractTest` cobre cada caso e confere que o `traceId` do corpo é o do
+  cabeçalho e aparece no log.
+
 ## Ambiente local com Docker Compose (RNF-05)
 
 `docker compose up -d` sobe a infraestrutura; `docker compose --profile app up -d --build` sobe também a API em

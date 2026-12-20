@@ -1,6 +1,7 @@
 package br.com.ticketshow.security.vo;
 
 import br.com.ticketshow.commons.enums.ErrorCode;
+import br.com.ticketshow.commons.exception.CodedFailure;
 import org.springframework.security.authorization.AuthorizationDecision;
 
 /**
@@ -10,7 +11,7 @@ import org.springframework.security.authorization.AuthorizationDecision;
  * @version 1.0.0
  * @since 19/12/2026
  */
-public final class AccessDenial extends AuthorizationDecision {
+public final class AccessDenial extends AuthorizationDecision implements CodedFailure {
 
 	private static final long serialVersionUID = 1L;
 
@@ -24,10 +25,12 @@ public final class AccessDenial extends AuthorizationDecision {
 		this.detail = detail;
 	}
 
+	@Override
 	public ErrorCode code() {
 		return code;
 	}
 
+	@Override
 	public String detail() {
 		return detail;
 	}

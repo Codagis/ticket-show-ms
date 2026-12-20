@@ -18,6 +18,8 @@ public enum ErrorCode implements DomainEnum {
 
 	VALIDACAO("Dados inválidos", "Um ou mais campos do pedido são inválidos; ver fields.", 400),
 
+	REQUISICAO_INVALIDA("Requisição inválida", "Corpo que não é JSON, método ou tipo de conteúdo não aceitos pela rota; o status HTTP diz qual.", 400),
+
 	AUTH_NAO_AUTENTICADO("Login necessário", "Sem login ou com o token expirado.", 401),
 
 	PAGAMENTO_RECUSADO("Pagamento recusado", "Cartão recusado pelo emissor.", 402),
@@ -98,6 +100,8 @@ public enum ErrorCode implements DomainEnum {
 
 	ARQUIVO_GRANDE_DEMAIS("Arquivo grande demais", "O arquivo passa do tamanho máximo.", 422),
 
+	REGRA_NEGOCIO("Regra de negócio", "O pedido é válido, mas uma regra de negócio impede a ação; a mensagem diz qual.", 422),
+
 	LIMITE_REQUISICOES("Muitas requisições", "Limite de pedidos atingido; tentar de novo depois do Retry-After.", 429),
 
 	ERRO_INTERNO("Erro interno", "Erro inesperado; a mensagem é genérica e o traceId localiza o log.", 500);
@@ -107,5 +111,18 @@ public enum ErrorCode implements DomainEnum {
 	private final String description;
 
 	private final int httpStatus;
+
+	public static ErrorCode forStatus(int status) {
+		if (status >= 500) {
+			return ERRO_INTERNO;
+		}
+		return switch (status) {
+			case 401 -> AUTH_NAO_AUTENTICADO;
+			case 403 -> AUTH_SEM_PERMISSAO;
+			case 404 -> RECURSO_NAO_ENCONTRADO;
+			case 429 -> LIMITE_REQUISICOES;
+			default -> REQUISICAO_INVALIDA;
+		};
+	}
 
 }
