@@ -501,6 +501,13 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   assíncronos com retry; painel simples de jobs no admin (última execução, erro) e métricas (RNF-32).
 - **Critérios:** com 2 instâncias, cada job roda uma vez por ciclo.
 - **Depende de:** RNF-01.
+- **Estado do back-end:** 🟡 20/12/2026. `@Scheduled` + ShedLock 7.12 (`shedlock-spring` e
+  `shedlock-provider-jdbc-template`) na tabela `shedlock` da V11, testado com duas instâncias concorrentes: o job
+  roda uma vez por ciclo. `ScheduledJobService.run`/`runInBatches` (lotes com cursor) gravam cada execução em
+  `scheduled_job_run`; `GET /v1/admin/jobs` (equipe da plataforma) mostra a última execução, duração, itens, erro
+  e último sucesso. Horários do lock em UTC com o relógio da instância (o `usingDbTime` do ShedLock erra pelo fuso
+  com a coluna `timestamptz`). Falta: outbox de eventos com retry (o card fala no registro do Spring Modulith, que
+  as NORMAS não usam; o `email_outbox` da V11 já cobre os e-mails), métricas (RNF-32) e a tela do painel no admin.
 
 ### RNF-27 · Auditoria
 

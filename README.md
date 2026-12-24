@@ -245,6 +245,47 @@ Toda resposta de erro é `application/problem+json` com o schema `ApiProblem` (R
 - **Teste:** `commons/config/ApiErrorContractTest` cobre cada caso e confere que o `traceId` do corpo é o do
   cabeçalho e aparece no log.
 
+## Jobs agendados (RNF-26)
+
+Os processos automáticos (expirar reservas, lembretes, repasses, limpezas) são métodos `@Scheduled` com o lock
+do ShedLock na tabela `shedlock`: com várias instâncias da API, cada job roda **uma vez por ciclo**. O registro
+de cada execução fica em `scheduled_job_run`, que alimenta o painel do admin.
+
+```java
+@Component
+@RequiredArgsConstructor
+class ReservationExpiryJob {
+
+	private final ScheduledJobService jobs;
+
+	@Scheduled(cron = "0 * * * * *")
+	@SchedulerLock(name = "expirar-reservas", lockAtMostFor = "PT5M")
+	public void run() {
+		jobs.runInBatches("expirar-reservas", 500, holdService::expiredAfter, holdService::release);
+	}
+
+}
+```
+
+- **Lock** (`admin/config/SchedulingConfig`): `@SchedulerLock(name = ...)` com o mesmo nome do job (até 64
+  caracteres). `lockAtMostFor` é o tempo máximo de um ciclo (padrão 30 min, para o caso de a instância morrer no
+  meio); `lockAtLeastFor` evita que outra instância repita o ciclo quando o relógio dela está um pouco adiantado.
+  Os horários são gravados em UTC com o relógio da instância: as instâncias precisam de NTP.
+- **Registro** (`admin/service/ScheduledJobService`, usável por qualquer módulo):
+  - `run(nome, () -> quantidadeProcessada)`: uma execução simples;
+  - `runInBatches(nome, tamanho, fonte, tratamento)`: lotes com cursor. A fonte recebe o último item
+    processado (vazio no primeiro lote) e devolve os próximos, por exemplo
+    `WHERE id > :ultimoId ORDER BY id LIMIT :limite`. Termina quando um lote vem menor que o tamanho.
+  - Cada execução fica `RUNNING`, depois `SUCCEEDED` com a quantidade ou `FAILED` com o erro (até 2000
+    caracteres). Um erro não derruba o agendador: o job roda de novo no próximo ciclo. Não há transação em
+    volta do job: cada lote ou item decide a sua.
+- **Painel:** `GET /v1/admin/jobs` (equipe da plataforma, P18 padrão) devolve a última execução de cada job com
+  duração, itens processados, erro e último sucesso. Collection em `docs/postman/admin-jobs.postman_collection.json`
+  e dados de exemplo em `docs/postman/admin-jobs-dev.sql`.
+- **Desligar o agendamento** numa instância (por exemplo, uma réplica só de leitura): `TICKET_SHOW_JOBS_ENABLED=false`
+  (`ticket-show.jobs.enabled`). O lock continua valendo nas outras.
+- **Pendente:** outbox de eventos com retry para consumidores assíncronos, e métricas dos jobs (RNF-32).
+
 ## Ambiente local com Docker Compose (RNF-05)
 
 `docker compose up -d` sobe a infraestrutura; `docker compose --profile app up -d --build` sobe também a API em

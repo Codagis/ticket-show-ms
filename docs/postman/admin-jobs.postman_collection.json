@@ -1,0 +1,149 @@
+{
+  "info": {
+    "name": "Ticket Show · Painel de jobs (RNF-26)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Painel de jobs do admin. Login: em Authorization, Get New Access Token com admin@demo.com / demo1234 (pede o TOTP). Dados de exemplo: docs/postman/admin-jobs-dev.sql."
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
+        "type": "string"
+      },
+      {
+        "key": "challengeAlgorithm",
+        "value": "S256",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "{{keycloak}}/realms/ticket-show/protocol/openid-connect/auth",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "{{keycloak}}/realms/ticket-show/protocol/openid-connect/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "ticket-show-admin",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "http://localhost:3002/auth/callback",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "openid",
+        "type": "string"
+      },
+      {
+        "key": "useBrowser",
+        "value": "false",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "tokenName",
+        "value": "ticket-show-admin",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "api",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "keycloak",
+      "value": "http://localhost:8181"
+    }
+  ],
+  "item": [
+    {
+      "name": "200 · Situação dos jobs (equipe da plataforma)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-jobs-0001"
+          }
+        ],
+        "url": {
+          "raw": "{{api}}/v1/admin/jobs",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "v1",
+            "admin",
+            "jobs"
+          ]
+        },
+        "description": "Última execução de cada job, com duração, itens, erro e último sucesso."
+      }
+    },
+    {
+      "name": "401 · Sem login",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-jobs-0001"
+          }
+        ],
+        "url": {
+          "raw": "{{api}}/v1/admin/jobs",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "v1",
+            "admin",
+            "jobs"
+          ]
+        },
+        "description": "Responde ApiProblem AUTH_NAO_AUTENTICADO.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "403 · Participante ou organizador",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Request-Id",
+            "value": "postman-jobs-0001"
+          }
+        ],
+        "url": {
+          "raw": "{{api}}/v1/admin/jobs",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "v1",
+            "admin",
+            "jobs"
+          ]
+        },
+        "description": "Faça login com ana@demo.com ou org@demo.com: ApiProblem AUTH_SEM_PERMISSAO."
+      }
+    }
+  ]
+}
