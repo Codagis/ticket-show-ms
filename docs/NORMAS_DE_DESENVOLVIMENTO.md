@@ -422,8 +422,11 @@ public class OrganizationRepositoryImpl implements OrganizationCustomRepository 
 - **Nenhum segredo no Git.** Segredos ficam no `.env` e em `application-dev.yml`, ambos no `.gitignore`.
   Mantenha os modelos `.env.example` e `application-dev.yml.example` atualizados com `altere-me`.
 - `application.yml` não tem segredos: valores vêm de variáveis de ambiente com padrão seguro para dev.
-- Propriedades próprias em `via-media.*`, mapeadas por `@ConfigurationProperties` em `record` com
+- Propriedades próprias em `ticket-show.*`, mapeadas por `@ConfigurationProperties` em `record` com
   `@Validated` (a aplicação não sobe com configuração inválida).
+- Ambientes (ADR-0006): perfis `dev` (local), `staging` e `prod`. Em `staging` e `prod` toda configuração vem de
+  variável de ambiente, sem padrão local. Rota de simulação (`/v1/sandbox/**`) só em bean `@SandboxOnly`.
+- O CI varre o histórico com gitleaks: segredo commitado falha o build (e precisa ser trocado, não só apagado).
 
 ---
 

@@ -10,6 +10,7 @@ Uma decisão por arquivo, numerada e nunca apagada: se mudar, cria-se um ADR nov
 | [0003](0003-dinheiro-em-centavos.md) | Dinheiro em centavos (`bigint`) | Aceito |
 | [0004](0004-ferramentas-de-qualidade.md) | Checkstyle, ErrorProne, JaCoCo e PostgreSQL embutido | Aceito |
 | [0005](0005-idioma-do-codigo-e-das-mensagens.md) | Código em inglês, mensagens em pt-BR | Aceito |
+| [0006](0006-ambientes-e-configuracao.md) | Perfis dev, staging e prod; sandbox só fora de produção | Aceito |
 
 ## Modelo
 

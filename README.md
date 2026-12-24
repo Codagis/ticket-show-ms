@@ -286,6 +286,28 @@ class ReservationExpiryJob {
   (`ticket-show.jobs.enabled`). O lock continua valendo nas outras.
 - **Pendente:** outbox de eventos com retry para consumidores assíncronos, e métricas dos jobs (RNF-32).
 
+## Ambientes e configuração (RNF-29)
+
+| Perfil | Ambiente (`ticket-show.environment.name`) | Configuração | Seed demo | OpenAPI | Sandbox |
+|---|---|---|---|---|---|
+| `dev` (padrão) | `LOCAL` | variáveis com padrão local + `application-dev.yml` | sim | sim | sim |
+| `staging` | `STAGING` | só variáveis de ambiente | não | sim | sim |
+| `prod` | `PRODUCTION` | só variáveis de ambiente | não | não | **nunca** |
+
+- **Variáveis obrigatórias em staging e prod** (sem elas a API não sobe): `SPRING_PROFILES_ACTIVE`, `DB_URL`,
+  `DB_USERNAME`, `DB_PASSWORD`, `KEYCLOAK_ISSUER`, `KEYCLOAK_JWK_SET_URI`. Os dois perfis confiam em `X-Forwarded-*`
+  (`server.forward-headers-strategy=framework`): a API precisa ficar atrás do balanceador, nunca exposta direto.
+- **Ligado por engano junto com `dev`**, o `prod` vence: é o último documento do `application.yml`.
+- **Rotas de sandbox** (`/v1/sandbox/**`, ex.: simular pagamento): o controller leva `@SandboxOnly`
+  (`commons/annotation`) e só existe com `ticket-show.environment.sandbox-enabled=true`. Ligar a flag em produção
+  impede a subida (`DeploymentProperties`).
+- **Segredos:** nunca no Git (NORMAS §15). Local: `.env` e `application-dev.yml`. Staging/produção: variáveis
+  injetadas pela hospedagem (cofre a definir, ADR-0006).
+- **CI:** o job `secrets` roda o gitleaks no histórico inteiro; achado falha o build. Segredo vazado precisa ser
+  trocado, apagar o commit não basta.
+- **Pendente:** cofre de segredos, PSP sandbox e e-mail para Mailpit/lista permitida em staging (cards de pagamento e
+  RNF-22), CORS de `*.staging.ingressos.com`.
+
 ## Ambiente local com Docker Compose (RNF-05)
 
 `docker compose up -d` sobe a infraestrutura; `docker compose --profile app up -d --build` sobe também a API em

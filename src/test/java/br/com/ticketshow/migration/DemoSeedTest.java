@@ -101,7 +101,7 @@ class DemoSeedTest extends PostgresTestSupport {
 				.map(Object.class::cast)
 				.toList();
 
-		assertThat(seedLocations).containsExactly("null=classpath:db/migration", "dev=" + String.join(",", DEV_LOCATIONS));
+		assertThat(seedLocations).containsExactly("null=classpath:db/migration", "dev=" + String.join(",", DEV_LOCATIONS), "prod=classpath:db/migration");
 		assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where script like 'R\\_\\_%'", Integer.class)).isZero();
 	}
 

@@ -532,6 +532,13 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   rotas de sandbox (`/sandbox/*` desligado por flag); domínios de staging `*.staging.ingressos.com`.
 - **Critérios:** varredura de segredos (gitleaks) no CI sem achados.
 - **Depende de:** —.
+- **Estado do back-end:** 🟡 24/12/2026. Perfis `dev` (local), `staging` e `prod` (ADR-0006): staging e prod só com
+  variáveis de ambiente (sem padrão local, a API não sobe sem elas) e atrás de proxy (`X-Forwarded-*`); `prod`
+  vence o `dev` ligado junto (sem seed, OpenAPI nem sandbox); `ticket-show.environment` com `@SandboxOnly` para as
+  rotas `/v1/sandbox/**` e recusa de sandbox em produção; job `secrets` (gitleaks) no CI. Falta: escolher o cofre
+  de segredos de staging/produção (proposto: o da hospedagem), PSP sandbox e e-mail restrito em staging (cards de
+  pagamento e RNF-22), CORS dos domínios `*.staging.ingressos.com` e confirmar o gitleaks sem achados no primeiro
+  run do CI.
 
 ### RNF-32 · Observabilidade
 
