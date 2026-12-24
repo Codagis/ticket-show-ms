@@ -396,6 +396,9 @@ public class OrganizationRepositoryImpl implements OrganizationCustomRepository 
 - `audit_change_log` é imutável. Nunca desative gatilhos de auditoria.
 - Toda escrita deve passar por transação gerida pelo Spring (o `AuditingTransactionManager` informa ao
   banco o usuário e a requisição).
+- Ação sensível da REGRAS §5.6 (moderação, reembolso, conta bancária, papéis, exportação, leitura de documento…)
+  chama o `AuditService` do módulo `audit`: `record(...)` dentro da transação da ação, `recordAccess(...)` na
+  leitura de dado sensível. Ação nova entra em `AuditAction` e no `ck_audit_event_action` por migration.
 
 ---
 

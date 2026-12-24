@@ -286,6 +286,41 @@ class ReservationExpiryJob {
   (`ticket-show.jobs.enabled`). O lock continua valendo nas outras.
 - **Pendente:** outbox de eventos com retry para consumidores assíncronos, e métricas dos jobs (RNF-32).
 
+## Auditoria (RNF-27)
+
+Duas trilhas, as duas só de inserção (gatilhos recusam `UPDATE`, `DELETE` e `TRUNCATE`):
+
+- **`audit_change_log`** (automática, NORMAS §13): toda alteração de linha, gravada pelos gatilhos do banco. O
+  `audit/config/AuditingTransactionManager` passa ao banco, no início de cada transação, quem agiu
+  (`app.actor_id`, `app.actor_name`) e o traceId da requisição (`app.request_id`). Sem login, fica vazio (sistema).
+- **`audit_event`** (de negócio, REGRAS §5.6): o service da ação sensível chama o `AuditService`:
+
+```java
+auditService.record(AuditEntry.of(AuditAction.REFUND_APPROVED, AuditTargetType.REFUND, refund.getId())
+		.organizer(order.getOrganizerId())
+		.change(Map.of("status", "REQUESTED"), Map.of("status", "APPROVED", "amountCents", 12000)));
+```
+
+- **`record`** grava na transação de quem chama e **exige uma** (`Propagation.MANDATORY`): se a ação falhar, o
+  registro some com ela; chamada fora de transação dá `IllegalTransactionStateException`.
+- **`recordAccess`** é para leitura de dado sensível (documento KYC, comprovante de meia, exportação com CPF
+  completo): grava numa transação própria, por isso funciona em services `readOnly`. Sem antes/depois.
+- **Quem, onde e quando** a auditoria descobre sozinha (`audit/vo/AuditActor`): usuário logado = id da conta,
+  nome do token (`name`, senão `preferred_username`, senão o `sub`) e o papel de plataforma mais alto
+  (`PLATFORM_SUPER_ADMIN` > `PLATFORM_OPERATIONS` > `PLATFORM_FINANCE` > `PLATFORM_COMMERCIAL` > `ORGANIZER` >
+  `PARTICIPANT`); staff de portaria = id do staff, papel `STAFF_GATE`/`STAFF_SUPERVISOR` e o organizador dele. IP
+  = `remoteAddr` da requisição; `request_id` = traceId (o mesmo do `X-Request-Id` e dos logs).
+- **Catálogo:** `AuditAction` (moderação, verificação e documentos do organizador, mapa, reembolso aprovado/recusado,
+  chargeback, bloqueio de comprador, troca de titular, conta bancária, saque, papel na equipe e na plataforma, staff
+  de portaria, exportação de dados pessoais, documento visualizado) e `AuditTargetType` (o nome da tabela do alvo).
+  O banco só aceita esses valores (`ck_audit_event_action`, `ck_audit_event_target_type`, V14): ação nova entra no
+  enum **e** numa migration nova.
+- `before`/`after` são qualquer objeto, gravado como JSON: **não** passe senha, token, número de cartão nem o
+  documento em si; o CPF completo só como indicação do que foi exportado (ex.: `{"campos": ["cpf"]}`).
+- **Pendente:** cada card de ação sensível (moderação, reembolso, conta bancária, equipe, exportação…) chama o
+  `AuditService`; a tela de consulta da auditoria; a limpeza após 5 anos (os gatilhos hoje recusam `DELETE`;
+  o primeiro registro só chega aos 5 anos em 2031); IP real atrás de proxy (`server.forward-headers-strategy`, RNF-29).
+
 ## Ambiente local com Docker Compose (RNF-05)
 
 `docker compose up -d` sobe a infraestrutura; `docker compose --profile app up -d --build` sobe também a API em
