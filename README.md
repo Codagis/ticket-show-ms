@@ -286,6 +286,21 @@ class ReservationExpiryJob {
   (`ticket-show.jobs.enabled`). O lock continua valendo nas outras.
 - **Pendente:** outbox de eventos com retry para consumidores assíncronos, e métricas dos jobs (RNF-32).
 
+## Observabilidade (RNF-32)
+
+- **Toda linha de log da requisição** leva o `traceId` (o mesmo do `X-Request-Id` e do `traceId` do `ApiProblem`
+  mostrado ao usuário) e quem fez: `userId` (usuário logado, `security/config/LogContextInterceptor`) ou `staffId`
+  (portaria). Nunca nome, e-mail, CPF nem token.
+  - Local (texto): `... [rastreio-compra-42] [0194...-uuid-do-usuario] b.c.t.c.config.ApiExceptionHandler : Erro inesperado ...`
+  - Staging e produção: JSON em uma linha (formato Logstash, nativo do Spring Boot, sem dependência nova), com
+    `traceId`, `userId`/`staffId` como campos, pronto para Loki ou serviço gerenciado. Busca: `{traceId="rastreio-compra-42"}`.
+- **Achar um erro de compra:** o usuário informa o código do erro na tela (`traceId`); procura-se esse valor nos logs
+  e aparecem todas as linhas daquela requisição, inclusive o stack trace do `ApiExceptionHandler`.
+- **Jobs:** cada execução e falha já fica em `scheduled_job_run` (RNF-26) e no `GET /v1/admin/jobs`.
+- **Pendente** (dependências novas e RNF-30): métricas Micrometer/Prometheus (`spring-boot-starter-actuator` +
+  `micrometer-registry-prometheus`), traces OpenTelemetry, Sentry, coletor/Grafana/Loki, alertas (5xx > 1%,
+  webhook parado, job falhando, disco, certificado) e status page; id do pedido no MDC quando o módulo `order` existir.
+
 ## Ambiente local com Docker Compose (RNF-05)
 
 `docker compose up -d` sobe a infraestrutura; `docker compose --profile app up -d --build` sobe também a API em

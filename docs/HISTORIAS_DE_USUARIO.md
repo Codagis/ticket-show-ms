@@ -545,6 +545,10 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   vencendo; status page simples.
 - **Critérios:** um erro na compra é achado pelo `traceId` mostrado ao usuário em menos de 1 min.
 - **Depende de:** RNF-30.
+- **Estado do back-end:** 🟡 24/12/2026. Logs: toda linha da requisição com `traceId` e `userId`/`staffId`
+  (`LogContextInterceptor`); JSON (Logstash, nativo do Boot) em staging e produção. Falta, por depender de
+  dependências novas ou do RNF-30 (ainda não feito): Micrometer/Prometheus, OpenTelemetry, Sentry, Grafana/Loki,
+  alertas e status page; id do pedido no MDC com o módulo `order`.
 
 ### RNF-36 · Acessibilidade e responsividade
 

@@ -73,7 +73,7 @@ server:
 # Toda linha de log leva o traceId da requisição (o mesmo do X-Request-Id e do ApiProblem).
 logging:
   pattern:
-    correlation: "[%X{traceId:-}] "
+    correlation: "[%X{traceId:-}] [%X{userId:-}%X{staffId:-}] "
 
 ---
 # Desenvolvimento: além do esquema, carrega os dados de demonstração (contas do protótipo) de db/seed.
@@ -95,3 +95,16 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+# RNF-32: em staging e produção o log sai em JSON (uma linha por evento, formato Logstash) para o coletor
+# (Loki ou serviço gerenciado). O MDC entra como campo: traceId (o mesmo do X-Request-Id e do ApiProblem),
+# userId ou staffId. Busca de um erro mostrado ao usuário: {traceId="<valor>"}.
+---
+spring:
+  config:
+    activate:
+      on-profile: "staging | prod"
+logging:
+  structured:
+    format:
+      console: logstash
