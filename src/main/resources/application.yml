@@ -52,6 +52,8 @@ ticket-show:
       - ticket-show-app-cliente
       - ticket-show-app-organizador
     access-cache-ttl: 30s
+  metrics:
+    scrape-token: ${METRICS_SCRAPE_TOKEN:}
 
 springdoc:
   api-docs:
@@ -69,6 +71,27 @@ server:
   shutdown: graceful
   error:
     include-stacktrace: never
+
+# RNF-32: /actuator/health público só com o status (health check do deploy e status page) e
+# /actuator/prometheus só com o token do coletor (METRICS_SCRAPE_TOKEN; sem ele, fechado). O histograma do
+# http.server.requests dá a latência p95 por rota; ticketshow.api.errors e ticketshow.jobs.runs são da API.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ticket-show-ms
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
 
 # Toda linha de log leva o traceId da requisição (o mesmo do X-Request-Id e do ApiProblem).
 logging:

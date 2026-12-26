@@ -3,6 +3,8 @@ package br.com.ticketshow.admin.service;
 import br.com.ticketshow.admin.dto.JobStatusDto;
 import br.com.ticketshow.admin.enums.JobRunStatus;
 import br.com.ticketshow.support.PostgresTestSupport;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +19,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Registro das execuções no scheduled_job_run, erro que não derruba o agendador e lotes com cursor.
+ * Registro das execuções no scheduled_job_run, erro que não derruba o agendador, lotes com cursor e a métrica ticketshow.jobs.runs por job e resultado.
  *
  * @author kauaferr0412
  * @version 1.0.0
@@ -31,6 +33,9 @@ class ScheduledJobServiceTest extends PostgresTestSupport {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private MeterRegistry registry;
 
 	@BeforeEach
 	void clearRuns() {
@@ -108,6 +113,23 @@ class ScheduledJobServiceTest extends PostgresTestSupport {
 		assertThat(status).isEqualTo(JobRunStatus.FAILED);
 		assertThat(latest("quebra").getProcessedCount()).isEqualTo(2);
 		assertThat(latest("quebra").getLastSucceededAt()).isNull();
+	}
+
+	@Test
+	void everyRunIsMeasuredByJobAndResult() {
+		service.run("metrica", () -> 1);
+		service.run("metrica", () -> {
+			throw new IllegalStateException("falhou");
+		});
+		service.<Integer>runInBatches("metrica-lotes", 5, (last, limit) -> List.of(), item -> { });
+
+		assertThat(runs("metrica", JobRunStatus.SUCCEEDED).count()).isEqualTo(1);
+		assertThat(runs("metrica", JobRunStatus.FAILED).count()).isEqualTo(1);
+		assertThat(runs("metrica-lotes", JobRunStatus.SUCCEEDED).count()).isEqualTo(1);
+	}
+
+	private Timer runs(String job, JobRunStatus status) {
+		return registry.get(ScheduledJobService.METRIC).tag("job", job).tag("status", status.name()).timer();
 	}
 
 }

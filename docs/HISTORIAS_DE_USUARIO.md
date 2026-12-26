@@ -545,10 +545,14 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   vencendo; status page simples.
 - **Critérios:** um erro na compra é achado pelo `traceId` mostrado ao usuário em menos de 1 min.
 - **Depende de:** RNF-30.
-- **Estado do back-end:** 🟡 24/12/2026. Logs: toda linha da requisição com `traceId` e `userId`/`staffId`
-  (`LogContextInterceptor`); JSON (Logstash, nativo do Boot) em staging e produção. Falta, por depender de
-  dependências novas ou do RNF-30 (ainda não feito): Micrometer/Prometheus, OpenTelemetry, Sentry, Grafana/Loki,
-  alertas e status page; id do pedido no MDC com o módulo `order`.
+- **Estado do back-end:** 🟡 26/12/2026. Logs: toda linha da requisição com `traceId` e `userId`/`staffId`
+  (`LogContextInterceptor`); JSON (Logstash, nativo do Boot) em staging e produção. Métricas (Actuator + Micrometer
+  Prometheus): `GET /actuator/health` público só com o status; `GET /actuator/prometheus` só com o token do coletor
+  (`METRICS_SCRAPE_TOKEN`); latência p95 por rota (histograma do `http.server.requests`), erros por código
+  (`ticketshow.api.errors`), execuções dos jobs (`ticketshow.jobs.runs`), disco; alertas de 5xx, job e disco
+  descritos no README. Falta: vendas por minuto, filas de e-mail e webhooks (módulos `order`, `notification` e
+  `payment` ainda sem código); OpenTelemetry, Sentry, Grafana/Loki, alertas de webhook e certificado e status page
+  (RNF-30); id do pedido no MDC com o módulo `order`.
 
 ### RNF-36 · Acessibilidade e responsividade
 

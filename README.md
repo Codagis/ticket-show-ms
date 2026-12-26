@@ -284,7 +284,7 @@ class ReservationExpiryJob {
   e dados de exemplo em `docs/postman/admin-jobs-dev.sql`.
 - **Desligar o agendamento** numa instância (por exemplo, uma réplica só de leitura): `TICKET_SHOW_JOBS_ENABLED=false`
   (`ticket-show.jobs.enabled`). O lock continua valendo nas outras.
-- **Pendente:** outbox de eventos com retry para consumidores assíncronos, e métricas dos jobs (RNF-32).
+- **Pendente:** outbox de eventos com retry para consumidores assíncronos. As métricas dos jobs (`ticketshow.jobs.runs`) estão na secção «Observabilidade (RNF-32)».
 
 ## Observabilidade (RNF-32)
 
@@ -296,10 +296,27 @@ class ReservationExpiryJob {
     `traceId`, `userId`/`staffId` como campos, pronto para Loki ou serviço gerenciado. Busca: `{traceId="rastreio-compra-42"}`.
 - **Achar um erro de compra:** o usuário informa o código do erro na tela (`traceId`); procura-se esse valor nos logs
   e aparecem todas as linhas daquela requisição, inclusive o stack trace do `ApiExceptionHandler`.
-- **Jobs:** cada execução e falha já fica em `scheduled_job_run` (RNF-26) e no `GET /v1/admin/jobs`.
-- **Pendente** (dependências novas e RNF-30): métricas Micrometer/Prometheus (`spring-boot-starter-actuator` +
-  `micrometer-registry-prometheus`), traces OpenTelemetry, Sentry, coletor/Grafana/Loki, alertas (5xx > 1%,
-  webhook parado, job falhando, disco, certificado) e status page; id do pedido no MDC quando o módulo `order` existir.
+- **Health:** `GET /actuator/health` (e `/liveness`, `/readiness`) é público e devolve só `{"status":"UP"}`, sem
+  componentes: é o health check do deploy (RNF-30) e a base da status page.
+- **Métricas Prometheus:** `GET /actuator/prometheus` só com `Authorization: Bearer <METRICS_SCRAPE_TOKEN>` (o token
+  do coletor, comparado em tempo constante; token do Keycloak não vale). Sem a variável, as métricas ficam fechadas
+  (401). Os demais endpoints do actuator não são expostos e a cadeia nega qualquer outra rota de `/actuator/**`.
+  Em produção o Caddy (RNF-30) não deve publicar `/actuator/prometheus`; o Prometheus lê pela rede interna.
+  - `http_server_requests_seconds_bucket{uri,status,...}`: latência por rota (p95 com `histogram_quantile(0.95, ...)`)
+    e taxa de 5xx.
+  - `ticketshow_api_errors_total{code,status}`: todo erro devolvido (ApiProblem), por código do catálogo, inclusive
+    401/403 da segurança e o `/error` de filtros.
+  - `ticketshow_jobs_runs_seconds_count{job,status}` (e `_sum`, `_max`): execuções dos jobs por resultado.
+  - `disk_free_bytes`/`disk_total_bytes`, JVM, pool do banco (Hikari): padrão do Spring Boot. Todas com
+    `application="ticket-show-ms"`.
+- **Alertas sugeridos** (regras do Prometheus/Grafana, a configurar com o RNF-30):
+  - 5xx > 1%: `sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count[5m])) > 0.01`
+  - job falhando: `increase(ticketshow_jobs_runs_seconds_count{status="FAILED"}[15m]) > 0`
+  - disco > 80%: `1 - disk_free_bytes / disk_total_bytes > 0.8`
+- **Jobs:** cada execução e falha também fica em `scheduled_job_run` (RNF-26) e no `GET /v1/admin/jobs`.
+- **Pendente:** vendas por minuto, filas de e-mail e webhooks (quando os módulos `order`, `notification` e `payment`
+  existirem); traces OpenTelemetry, Sentry, coletor/Grafana/Loki, alertas de webhook parado e certificado vencendo
+  e a status page, que dependem do RNF-30; id do pedido no MDC com o módulo `order`.
 
 ## Ambiente local com Docker Compose (RNF-05)
 

@@ -1,0 +1,167 @@
+{
+  "info": {
+    "name": "Ticket Show · Observabilidade (RNF-32)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Health público e métricas Prometheus. Defina METRICS_SCRAPE_TOKEN no ambiente da API (.env ou IntelliJ) e o mesmo valor na variável metricsToken. Sem dados de teste: as métricas aparecem com o uso da API."
+  },
+  "item": [
+    {
+      "name": "Health (público)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{api}}/actuator/health",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "actuator",
+            "health"
+          ]
+        },
+        "description": "200 {\"status\":\"UP\"}, sem componentes.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Liveness (público)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{api}}/actuator/health/liveness",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "actuator",
+            "health",
+            "liveness"
+          ]
+        },
+        "description": "200 {\"status\":\"UP\"}.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Métricas Prometheus (coletor)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{api}}/actuator/prometheus",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "actuator",
+            "prometheus"
+          ]
+        },
+        "description": "200 text/plain no formato Prometheus: http_server_requests_seconds_bucket, ticketshow_api_errors_total{code,status}, ticketshow_jobs_runs_seconds_count{job,status}, disk_free_bytes.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{metricsToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Métricas sem token → 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{api}}/actuator/prometheus",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "actuator",
+            "prometheus"
+          ]
+        },
+        "description": "401 AUTH_NAO_AUTENTICADO em ApiProblem.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Métricas com token errado → 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{api}}/actuator/prometheus",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "actuator",
+            "prometheus"
+          ]
+        },
+        "description": "401 AUTH_NAO_AUTENTICADO.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "token-errado",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Outro endpoint do actuator → 403",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{api}}/actuator/env",
+          "host": [
+            "{{api}}"
+          ],
+          "path": [
+            "actuator",
+            "env"
+          ]
+        },
+        "description": "403 AUTH_SEM_PERMISSAO: só health e prometheus são abertos.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{metricsToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "api",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "metricsToken",
+      "value": "altere-me"
+    }
+  ]
+}

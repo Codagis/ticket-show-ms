@@ -151,6 +151,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
       KEYCLOAK_ISSUER: http://localhost:${KEYCLOAK_PORT:-8181}/realms/ticket-show
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ticket-show/protocol/openid-connect/certs
+      METRICS_SCRAPE_TOKEN: ${METRICS_SCRAPE_TOKEN:-}
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
 
