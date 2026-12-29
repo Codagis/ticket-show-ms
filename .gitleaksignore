@@ -1,0 +1,2 @@
+# Falso positivo: KC_DB_URL (jdbc:postgresql://keycloak-db:5432/keycloak) não tem segredo; "keycloak" contém "key".
+f926e5d8554152755dbff0dc70f969418fbaf4fd:compose.yaml:generic-api-key:67
