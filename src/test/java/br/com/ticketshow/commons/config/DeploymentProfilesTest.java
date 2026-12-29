@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.Banner;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
@@ -24,12 +25,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DeploymentProfilesTest {
 
 	private static ConfigurableApplicationContext start(String[] profiles, String... arguments) {
-		return new SpringApplicationBuilder(DeploymentConfig.class)
-				.web(WebApplicationType.NONE)
-				.bannerMode(Banner.Mode.OFF)
-				.logStartupInfo(false)
-				.profiles(profiles)
-				.run(arguments);
+		System.setProperty(LoggingSystem.SYSTEM_PROPERTY, LoggingSystem.NONE);
+		try {
+			return new SpringApplicationBuilder(DeploymentConfig.class)
+					.web(WebApplicationType.NONE)
+					.bannerMode(Banner.Mode.OFF)
+					.logStartupInfo(false)
+					.profiles(profiles)
+					.run(arguments);
+		}
+		finally {
+			System.clearProperty(LoggingSystem.SYSTEM_PROPERTY);
+		}
 	}
 
 	private static DeploymentProperties deployment(String... profiles) {
