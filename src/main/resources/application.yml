@@ -41,6 +41,10 @@ spring:
 
 # Contrato OpenAPI (RNF-04): desligado por padrão (produção); ligado só em dev e staging, mais abaixo.
 ticket-show:
+  # Ambiente da instância (RNF-29). Os perfis abaixo trocam o valor; sandbox nunca em produção.
+  environment:
+    name: LOCAL
+    sandbox-enabled: false
   security:
     issuer: ${KEYCLOAK_ISSUER:http://localhost:8181/realms/ticket-show}
     jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8181/realms/ticket-show/protocol/openid-connect/certs}
@@ -83,6 +87,10 @@ spring:
       on-profile: dev
   flyway:
     locations: classpath:db/migration,classpath:db/seed
+ticket-show:
+  environment:
+    name: LOCAL
+    sandbox-enabled: true
 
 ---
 # Dev e staging publicam o contrato sem login: /v1/openapi.json (o front gera os tipos dele) e /v1/docs.
@@ -95,3 +103,51 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+# Staging e produção (RNF-29): toda configuração vem de variável de ambiente, sem padrão que aponte para o
+# computador de quem desenvolve; falta de variável impede a subida. A API fica atrás do balanceador, que
+# informa o IP e o protocolo do cliente em X-Forwarded-*.
+---
+spring:
+  config:
+    activate:
+      on-profile: "staging | prod"
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+server:
+  forward-headers-strategy: framework
+ticket-show:
+  security:
+    issuer: ${KEYCLOAK_ISSUER}
+    jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: staging
+ticket-show:
+  environment:
+    name: STAGING
+    sandbox-enabled: true
+
+# Fica por último para vencer qualquer outro perfil ligado junto (ex.: dev por engano): sem dados de
+# demonstração, sem OpenAPI e sem sandbox.
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  flyway:
+    locations: classpath:db/migration
+ticket-show:
+  environment:
+    name: PRODUCTION
+    sandbox-enabled: false
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

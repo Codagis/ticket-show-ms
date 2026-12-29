@@ -49,7 +49,7 @@ class OpenApiDisabledTest extends PostgresTestSupport {
 				.map(document -> document.getProperty("spring.config.activate.on-profile") + "=" + document.getProperty("springdoc.api-docs.enabled"))
 				.toList();
 
-		assertThat(enabledBy).containsExactly("null=false", "dev | staging=true");
+		assertThat(enabledBy).containsExactly("null=false", "dev | staging=true", "prod=false");
 	}
 
 }
