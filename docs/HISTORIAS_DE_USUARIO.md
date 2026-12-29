@@ -520,6 +520,12 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   serviços; inclui leitura de dados sensíveis (documentos, CPF completo em exportação); retenção 5 anos.
 - **Critérios:** decisão de moderação, reembolso, troca de conta bancária, mudança de papel e exportação aparecem na auditoria.
 - **Depende de:** RNF-01.
+- **Estado do back-end:** 🟡 24/12/2026. Infraestrutura pronta: `AuditService.record` (na transação da ação,
+  obrigatória) e `recordAccess` (leitura sensível, transação própria) gravam em `audit_event` quem agiu, papel,
+  organizador, IP, traceId e antes → depois em JSON; catálogo `AuditAction`/`AuditTargetType` garantido pelo banco
+  (V14); `AuditingTransactionManager` atribui o `audit_change_log` a quem agiu e à requisição. No lugar da anotação
+  `@Auditar`, chamada explícita (o antes → depois só o service conhece). Falta: cada card de ação sensível chamar o
+  `AuditService` (os critérios só fecham com eles), a tela de consulta e a limpeza após 5 anos.
 
 ### RNF-29 · Ambientes e configuração
 
