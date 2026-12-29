@@ -2,9 +2,11 @@ package br.com.ticketshow.commons.config;
 
 import br.com.ticketshow.commons.dto.ApiProblem;
 import br.com.ticketshow.commons.enums.ErrorCode;
+import br.com.ticketshow.commons.service.ErrorMetrics;
 import br.com.ticketshow.commons.vo.TraceId;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.boot.webmvc.error.ErrorController;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Optional;
 
 /**
- * Substitui o /error padrão do Spring Boot: o erro que acontece fora dos controllers (num filtro, no servidor) também sai como ApiProblem com o traceId da requisição, e o 5xx é registrado no log com esse traceId.
+ * Substitui o /error padrão do Spring Boot: o erro que acontece fora dos controllers (num filtro, no servidor) também sai como ApiProblem com o traceId da requisição, e o 5xx é registrado no log com esse traceId; cada erro é contado por código (ErrorMetrics, RNF-32).
  *
  * @author kauaferr0412
  * @version 1.0.0
@@ -24,9 +26,12 @@ import java.util.Optional;
  */
 @Slf4j
 @RestController
+@RequiredArgsConstructor
 public class ApiErrorController implements ErrorController {
 
 	private static final int INTERNAL_ERROR = 500;
+
+	private final ErrorMetrics errorMetrics;
 
 	@RequestMapping("/error")
 	public ResponseEntity<ApiProblem> error(HttpServletRequest request) {
@@ -42,6 +47,7 @@ public class ApiErrorController implements ErrorController {
 		if (code == ErrorCode.ERRO_INTERNO) {
 			logInternalError(request, path, traceId);
 		}
+		errorMetrics.count(code, status);
 		ApiProblem problem = new ApiProblem("about:blank", code.getLabel(), status, detailFor(code), path, code, null, traceId);
 		return ResponseEntity.status(status).header(TraceId.HEADER, traceId).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
 	}

@@ -558,6 +558,14 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   vencendo; status page simples.
 - **Critérios:** um erro na compra é achado pelo `traceId` mostrado ao usuário em menos de 1 min.
 - **Depende de:** RNF-30.
+- **Estado do back-end:** 🟡 26/12/2026. Logs: toda linha da requisição com `traceId` e `userId`/`staffId`
+  (`LogContextInterceptor`); JSON (Logstash, nativo do Boot) em staging e produção. Métricas (Actuator + Micrometer
+  Prometheus): `GET /actuator/health` público só com o status; `GET /actuator/prometheus` só com o token do coletor
+  (`METRICS_SCRAPE_TOKEN`); latência p95 por rota (histograma do `http.server.requests`), erros por código
+  (`ticketshow.api.errors`), execuções dos jobs (`ticketshow.jobs.runs`), disco; alertas de 5xx, job e disco
+  descritos no README. Falta: vendas por minuto, filas de e-mail e webhooks (módulos `order`, `notification` e
+  `payment` ainda sem código); OpenTelemetry, Sentry, Grafana/Loki, alertas de webhook e certificado e status page
+  (RNF-30); id do pedido no MDC com o módulo `order`.
 
 ### RNF-36 · Acessibilidade e responsividade
 
@@ -570,6 +578,13 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   layouts para 360 px, 768 px e ≥ 1280 px; testes axe automáticos no Playwright.
 - **Critérios:** compra completa só com teclado e com leitor de tela (NVDA) sem bloqueio.
 - **Depende de:** RNF-11.
+- **Estado do front-end:** 🟡 26/12/2026. Feito no `ticket-show-web` (branch `FEAT_ACESSIBILIDADE_RESPONSIVIDADE_TESTES_AXE`):
+  base global com foco visível (token `accent`) e `prefers-reduced-motion`; `SkipLink` e `LiveRegion` no `ui` (com
+  stories, axe e testes de teclado); `testarAcessibilidade()` no Playwright (axe WCAG 2.2 AA, 360/768/1280 px, sem
+  rolagem horizontal, foco no primeiro Tab, movimento reduzido) ligado nos quatro apps; regras nas NORMAS §5, §6 e
+  §9. Falta: «Escolher por lista» no mapa (RNF-12, pacote ainda vazio); `SkipLink` e `main#conteudo` nos layouts
+  (RNF-07 a RNF-10); critério «compra completa só com teclado e NVDA», que só pode ser verificado quando o checkout
+  existir (teste manual com NVDA + e2e da compra).
 
 ## Fase 1 · Identidade e organizador
 
@@ -584,6 +599,16 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   pelo proxy com fallback para `index.html`.
 - **Critérios:** um "Somente check-in" só vê Check-in no menu e é redirecionado nas outras rotas.
 - **Depende de:** RNF-06, RNF-11, RNF-13, RNF-14.
+- **Estado do front-end:** 🟡 27/12/2026. Feito no `ticket-show-web` (branch `FEAT_APP_ORGANIZADOR_MENU_AREAS`):
+  React Router com layout (`SkipLink`, `main#conteudo`, menu com as 8 áreas na ordem do card, nome do usuário e
+  Sair); TanStack Query (`QueryClientProvider`, contexto em cache na chave `['org','contexto']`); guarda por área com
+  o `RequireArea` do `auth` nas rotas `/`, `/eventos`, `/participantes`, `/cupons`, `/locais`, `/checkin`,
+  `/financeiro`, `/configuracoes`: área fora do papel redireciona para a primeira área permitida (o «Somente
+  check-in» cai em `/checkin`), rota desconhecida volta para `/`; áreas vindas de `GET /v1/org/contexto`
+  (403 `AUTH_SEM_PERMISSAO` = sem áreas). Telas de cada área são provisórias («Em construção»). Falta:
+  `GET /v1/org/contexto` no back-end (T-05.01 Back) e no contrato gerado do `@ticketshow/api` (o tipo está, por ora,
+  em `apps/organizador/src/contexto.ts`); proxy de produção com fallback para `index.html` (documentado no README,
+  sem proxy no repositório); e2e com login (o Playwright ainda não entra no Keycloak).
 
 ### RNF-09 · App `admin`
 
@@ -595,6 +620,12 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   proxy ❓ P18; sem indexação (`noindex`, `robots.txt` bloqueando).
 - **Critérios:** usuário sem papel `admin` vê "Acesso restrito" e nenhuma chamada `/admin/*` é feita.
 - **Depende de:** RNF-06, RNF-11, RNF-13, RNF-14.
+- **Estado do front-end:** ✅ 29/12/2026. `apps/admin` na base do organizador (React Router + TanStack Query + cliente da
+  API), com o layout extraído para o `PanelLayout` do `ui` (o organizador também passou a usá-lo). Só o papel
+  `admin` entra; os outros veem «Acesso restrito» e nenhuma chamada à API sai (teste). 2FA garantido pelo
+  Keycloak (`admin` herda `segundo-fator`, P17). Menu do protótipo, todos veem tudo (P18, padrão até a fase 9).
+  `noindex` no `index.html` e `robots.txt` com `Disallow: /`. Fora do front: `X-Robots-Tag` e restrição por IP/VPN
+  no proxy de produção.
 
 ### T-01.01 · Back-end · Entrar, cadastro e recuperação de senha
 

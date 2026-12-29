@@ -56,6 +56,8 @@ ticket-show:
       - ticket-show-app-cliente
       - ticket-show-app-organizador
     access-cache-ttl: 30s
+  metrics:
+    scrape-token: ${METRICS_SCRAPE_TOKEN:}
 
 springdoc:
   api-docs:
@@ -74,10 +76,31 @@ server:
   error:
     include-stacktrace: never
 
+# RNF-32: /actuator/health público só com o status (health check do deploy e status page) e
+# /actuator/prometheus só com o token do coletor (METRICS_SCRAPE_TOKEN; sem ele, fechado). O histograma do
+# http.server.requests dá a latência p95 por rota; ticketshow.api.errors e ticketshow.jobs.runs são da API.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ticket-show-ms
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
 # Toda linha de log leva o traceId da requisição (o mesmo do X-Request-Id e do ApiProblem).
 logging:
   pattern:
-    correlation: "[%X{traceId:-}] "
+    correlation: "[%X{traceId:-}] [%X{userId:-}%X{staffId:-}] "
 
 ---
 # Desenvolvimento: além do esquema, carrega os dados de demonstração (contas do protótipo) de db/seed.
@@ -107,6 +130,9 @@ springdoc:
 # Staging e produção (RNF-29): toda configuração vem de variável de ambiente, sem padrão que aponte para o
 # computador de quem desenvolve; falta de variável impede a subida. A API fica atrás do balanceador, que
 # informa o IP e o protocolo do cliente em X-Forwarded-*.
+# RNF-32: em staging e produção o log sai em JSON (uma linha por evento, formato Logstash) para o coletor
+# (Loki ou serviço gerenciado). O MDC entra como campo: traceId (o mesmo do X-Request-Id e do ApiProblem),
+# userId ou staffId. Busca de um erro mostrado ao usuário: {traceId="<valor>"}.
 ---
 spring:
   config:
@@ -122,6 +148,10 @@ ticket-show:
   security:
     issuer: ${KEYCLOAK_ISSUER}
     jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+logging:
+  structured:
+    format:
+      console: logstash
 
 ---
 spring:

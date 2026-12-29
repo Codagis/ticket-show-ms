@@ -4,9 +4,11 @@ import br.com.ticketshow.commons.dto.ApiProblem;
 import br.com.ticketshow.commons.enums.ErrorCode;
 import br.com.ticketshow.commons.exception.ApiException;
 import br.com.ticketshow.commons.exception.CodedFailure;
+import br.com.ticketshow.commons.service.ErrorMetrics;
 import br.com.ticketshow.commons.vo.TraceId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
@@ -36,7 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Tratamento global de erros (RNF-19, REGRAS §5.2): toda falha vira ApiProblem em application/problem+json, com o código do catálogo, mensagem em pt-BR pronta para o usuário, fields em VALIDACAO (todos os erros numa resposta só) e o traceId da requisição. Erro inesperado vira 500 ERRO_INTERNO com mensagem genérica: os detalhes vão só para o log, com o mesmo traceId.
+ * Tratamento global de erros (RNF-19, REGRAS §5.2): toda falha vira ApiProblem em application/problem+json, com o código do catálogo, mensagem em pt-BR pronta para o usuário, fields em VALIDACAO (todos os erros numa resposta só) e o traceId da requisição; cada erro é contado por código (ErrorMetrics, RNF-32). Erro inesperado vira 500 ERRO_INTERNO com mensagem genérica: os detalhes vão só para o log, com o mesmo traceId.
  *
  * @author kauaferr0412
  * @version 1.0.0
@@ -44,6 +46,7 @@ import java.util.Optional;
  */
 @Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	private static final String REQUIRED = "Obrigatório.";
@@ -53,6 +56,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	private static final String VALIDATION_DETAIL = "Confira os campos destacados.";
 
 	private static final String INTERNAL_DETAIL = "Algo deu errado do nosso lado. Tente de novo em instantes; se continuar, informe o código de rastreio ao suporte.";
+
+	private final ErrorMetrics errorMetrics;
 
 	@ExceptionHandler(ApiException.class)
 	public ResponseEntity<Object> application(ApiException exception, HttpServletRequest request) {
@@ -193,8 +198,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		return respond(request, code.getHttpStatus(), code, INTERNAL_DETAIL, null, HttpHeaders.EMPTY);
 	}
 
-	private static ResponseEntity<Object> respond(HttpServletRequest request, int status, ErrorCode code, String detail,
+	private ResponseEntity<Object> respond(HttpServletRequest request, int status, ErrorCode code, String detail,
 			Map<String, String> fields, HttpHeaders headers) {
+		errorMetrics.count(code, status);
 		ApiProblem problem = new ApiProblem("about:blank", code.getLabel(), status, detail, request.getRequestURI(), code, fields,
 				TraceId.from(request).value());
 		return ResponseEntity.status(status).headers(headers).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);

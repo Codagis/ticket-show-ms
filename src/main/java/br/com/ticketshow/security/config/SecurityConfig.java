@@ -24,7 +24,7 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import java.util.List;
 
 /**
- * Regras de acesso HTTP da API (RNF-17). Duas cadeias: /v1/checkin/** só aceita o token do aparelho do staff; o resto aceita o token de acesso RS256 do realm ticket-show, validando assinatura, iss, aud (ticket-show-ms), azp (clientes do realm), typ Bearer, sub e validade. Papéis vêm do banco (UserAuthenticationConverter); regras por área com @PreAuthorize("@acesso.area('...')"). A documentação OpenAPI é pública onde existe (RNF-04). Stateless, sem sessão nem CSRF.
+ * Regras de acesso HTTP da API (RNF-17). Três cadeias: /actuator/** (RNF-32) tem o health público, só com o status, para o health check do deploy e a status page, e as métricas só com o token do coletor (MetricsTokenFilter); /v1/checkin/** só aceita o token do aparelho do staff; o resto aceita o token de acesso RS256 do realm ticket-show, validando assinatura, iss, aud (ticket-show-ms), azp (clientes do realm), typ Bearer, sub e validade. Papéis vêm do banco (UserAuthenticationConverter); regras por área com @PreAuthorize("@acesso.area('...')"). A documentação OpenAPI é pública onde existe (RNF-04). Stateless, sem sessão nem CSRF.
  *
  * @author kauaferr0412
  * @version 1.0.0
@@ -32,11 +32,26 @@ import java.util.List;
  */
 @Configuration
 @EnableMethodSecurity
-@EnableConfigurationProperties(SecurityProperties.class)
+@EnableConfigurationProperties({SecurityProperties.class, MetricsProperties.class})
 public class SecurityConfig {
 
 	private static final String[] PUBLIC_DOCUMENTATION = {
 			"/v1/openapi.json", "/v1/openapi.json/**", "/v1/docs", "/v1/docs/**", "/swagger-ui/**"};
+
+	@Bean
+	@Order(0)
+	public SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http, MetricsProperties metrics,
+			ProblemResponses problems) throws Exception {
+		return stateless(http)
+				.securityMatcher("/actuator/**")
+				.addFilterBefore(new MetricsTokenFilter(metrics), AuthorizationFilter.class)
+				.authorizeHttpRequests(requests -> requests
+						.requestMatchers("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+						.requestMatchers("/actuator/prometheus").hasRole(MetricsTokenFilter.ROLE)
+						.anyRequest().denyAll())
+				.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+				.build();
+	}
 
 	@Bean
 	@Order(1)
