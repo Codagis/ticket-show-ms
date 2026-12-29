@@ -396,6 +396,9 @@ public class OrganizationRepositoryImpl implements OrganizationCustomRepository 
 - `audit_change_log` é imutável. Nunca desative gatilhos de auditoria.
 - Toda escrita deve passar por transação gerida pelo Spring (o `AuditingTransactionManager` informa ao
   banco o usuário e a requisição).
+- Ação sensível da REGRAS §5.6 (moderação, reembolso, conta bancária, papéis, exportação, leitura de documento…)
+  chama o `AuditService` do módulo `audit`: `record(...)` dentro da transação da ação, `recordAccess(...)` na
+  leitura de dado sensível. Ação nova entra em `AuditAction` e no `ck_audit_event_action` por migration.
 
 ---
 
@@ -422,8 +425,11 @@ public class OrganizationRepositoryImpl implements OrganizationCustomRepository 
 - **Nenhum segredo no Git.** Segredos ficam no `.env` e em `application-dev.yml`, ambos no `.gitignore`.
   Mantenha os modelos `.env.example` e `application-dev.yml.example` atualizados com `altere-me`.
 - `application.yml` não tem segredos: valores vêm de variáveis de ambiente com padrão seguro para dev.
-- Propriedades próprias em `via-media.*`, mapeadas por `@ConfigurationProperties` em `record` com
+- Propriedades próprias em `ticket-show.*`, mapeadas por `@ConfigurationProperties` em `record` com
   `@Validated` (a aplicação não sobe com configuração inválida).
+- Ambientes (ADR-0006): perfis `dev` (local), `staging` e `prod`. Em `staging` e `prod` toda configuração vem de
+  variável de ambiente, sem padrão local. Rota de simulação (`/v1/sandbox/**`) só em bean `@SandboxOnly`.
+- O CI varre o histórico com gitleaks: segredo commitado falha o build (e precisa ser trocado, não só apagado).
 
 ---
 

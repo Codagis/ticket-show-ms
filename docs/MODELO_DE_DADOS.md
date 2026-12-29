@@ -47,6 +47,7 @@ Testes: `./mvnw test` sobe um PostgreSQL 17 embutido (sem Docker) e aplica as mi
 | V11 operations | `lead`, `internal_note`, `email_template`, `email_template_revision`, `email_outbox`, `email_suppression`, `export_job`, `scheduled_job_run`, `audit_event`, `shedlock` | `lead`, `nota_interna`, `email_modelo`, `email_envio`, exportações grandes, painel de jobs, `auditoria` |
 | V12 audit | `audit_change_log` | — |
 | V13 | valores iniciais de `platform_setting` (sandbox, Pix 30 min, boleto 3 dias, taxa 10%) | — |
+| V14 audit_event_catalog | `ck_audit_event_action` e `ck_audit_event_target_type` em `audit_event` (catálogo de `AuditAction`/`AuditTargetType`, RNF-27) | — |
 
 ## Garantias que o próprio banco dá
 

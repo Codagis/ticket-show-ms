@@ -45,3 +45,15 @@ jobs:
             target/site/jacoco/
             target/checkstyle-result.xml
           retention-days: 7
+
+  # RNF-29: nenhum segredo no Git. Varre o histórico inteiro do repositório com o gitleaks (imagem oficial, versão
+  # fixa); qualquer achado falha o job. Falso positivo comprovado entra no .gitleaksignore com o fingerprint.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Varredura de segredos (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --verbose

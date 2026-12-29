@@ -520,6 +520,12 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   serviços; inclui leitura de dados sensíveis (documentos, CPF completo em exportação); retenção 5 anos.
 - **Critérios:** decisão de moderação, reembolso, troca de conta bancária, mudança de papel e exportação aparecem na auditoria.
 - **Depende de:** RNF-01.
+- **Estado do back-end:** 🟡 24/12/2026. Infraestrutura pronta: `AuditService.record` (na transação da ação,
+  obrigatória) e `recordAccess` (leitura sensível, transação própria) gravam em `audit_event` quem agiu, papel,
+  organizador, IP, traceId e antes → depois em JSON; catálogo `AuditAction`/`AuditTargetType` garantido pelo banco
+  (V14); `AuditingTransactionManager` atribui o `audit_change_log` a quem agiu e à requisição. No lugar da anotação
+  `@Auditar`, chamada explícita (o antes → depois só o service conhece). Falta: cada card de ação sensível chamar o
+  `AuditService` (os critérios só fecham com eles), a tela de consulta e a limpeza após 5 anos.
 
 ### RNF-29 · Ambientes e configuração
 
@@ -532,6 +538,13 @@ As perguntas ao dono (`❓ Pnn`) que se repetiam em vários cards estão reunida
   rotas de sandbox (`/sandbox/*` desligado por flag); domínios de staging `*.staging.ingressos.com`.
 - **Critérios:** varredura de segredos (gitleaks) no CI sem achados.
 - **Depende de:** —.
+- **Estado do back-end:** 🟡 24/12/2026. Perfis `dev` (local), `staging` e `prod` (ADR-0006): staging e prod só com
+  variáveis de ambiente (sem padrão local, a API não sobe sem elas) e atrás de proxy (`X-Forwarded-*`); `prod`
+  vence o `dev` ligado junto (sem seed, OpenAPI nem sandbox); `ticket-show.environment` com `@SandboxOnly` para as
+  rotas `/v1/sandbox/**` e recusa de sandbox em produção; job `secrets` (gitleaks) no CI. Falta: escolher o cofre
+  de segredos de staging/produção (proposto: o da hospedagem), PSP sandbox e e-mail restrito em staging (cards de
+  pagamento e RNF-22), CORS dos domínios `*.staging.ingressos.com` e confirmar o gitleaks sem achados no primeiro
+  run do CI.
 
 ### RNF-32 · Observabilidade
 
